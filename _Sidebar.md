@@ -24,4 +24,4 @@
 
 - [Report a Bug](https://github.com/Sythsaz/Giveaway-Bot/issues)
 - [Discussions](https://github.com/Sythsaz/Giveaway-Bot/discussions)
-- [Streamer.bot Discord](https://discord.gg/BqYsegGHBG)
+- [My Discord](https://discord.gg/BqYsegGHBG)
