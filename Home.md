@@ -33,7 +33,7 @@
 
 | Resource                                            | Description                                                      |
 | :-------------------------------------------------- | :--------------------------------------------------------------- |
-| **[Commands List](User-Guide#commands-reference)**  | Full list of `!giveaway`, `!start`, `!enter` commands.           |
+| **[Commands List](Commands)**  | Full list of `!giveaway`, `!start`, `!enter` commands.           |
 | **[Variable List](API-Reference#global-variables)** | List of variables for OBS and Stream Deck.                       |
 | **[Error Index](FAQ#error-messages-index)**         | Meaning of error codes like `Entry rejected` or `Loop Detected`. |
 
