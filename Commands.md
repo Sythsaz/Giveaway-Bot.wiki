@@ -12,6 +12,14 @@
 | **Delete** | `!giveaway delete` |
 | **Stats** | `!giveaway stats` |
 | **Update** | `!giveaway update` |
+| **Close** | `!end` |
+| **Close** | `!ga end` |
+| **Enter** | `!enter` |
+| **Enter** | `!ga enter` |
+| **Open** | `!start` |
+| **Open** | `!ga start` |
+| **Winner** | `!draw` |
+| **Winner** | `!ga draw` |
 
 ## Aliases
 Most commands also work with `!ga` prefix.

@@ -1192,9 +1192,9 @@ public async Task<(bool success, string message)> ImportProfileAsync(CPHAdapter 
 Imports a profile from a file or JSON string.
 
 ---
-#### `private static void SetStatus(CPHAdapter adapter, string s) => adapter.SetGlobalVar("GiveawayBot_ConfigStatus", s, true)`
+#### `private static void SetStatus(CPHAdapter adapter, string s) => adapter.SetGlobalVar("Giveaway Global Config Status", s, true)`
 ```csharp
-private static void SetStatus(CPHAdapter adapter, string s) => adapter.SetGlobalVar("GiveawayBot_ConfigStatus", s, true)
+private static void SetStatus(CPHAdapter adapter, string s) => adapter.SetGlobalVar("Giveaway Global Config Status", s, true)
 ```
 Updates the configuration status global variable.
 
@@ -1594,9 +1594,9 @@ private string GetRandomMessage(string rawMsg)
 Selects a random message variant from a pipe-delimited string.
 
 ---
-#### `public async Task<string> CreateWheel(CPHAdapter adapter, List<string> entries, string apiKey, WheelConfig config, bool validateKey = true)`
+#### `public async Task<string> CreateWheel(CPHAdapter adapter, List<string> entries, string apiKeyVarName, WheelConfig config, bool validateKey = true)`
 ```csharp
-public async Task<string> CreateWheel(CPHAdapter adapter, List<string> entries, string apiKey, WheelConfig config, bool validateKey = true)
+public async Task<string> CreateWheel(CPHAdapter adapter, List<string> entries, string apiKeyVarName, WheelConfig config, bool validateKey = true)
 ```
 Creates a new wheel on WheelOfNames.com via the API v2.
 
@@ -1604,7 +1604,7 @@ Creates a new wheel on WheelOfNames.com via the API v2.
 | :--- | :--- |
 | **adapter** | The CPH adapter for logging. |
 | **entries** | The list of names/entries to put on the wheel. |
-| **apiKey** | The API key for authentication. |
+| **apiKeyVarName** | The NAME of the Global Variable containing the API key. |
 | **config** | The wheel configuration (title, description, settings). |
 | **validateKey** | Whether to perform a pre-flight validation of the API key. |
 

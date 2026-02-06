@@ -1,37 +1,13 @@
 # Configuration Reference
 > Detailed reference for `giveaway_config.json` settings.
 
-## GlobalSettings
+## GiveawayBotConfig
 | Setting | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| **EnableSecurityToasts** | `bool` | `true` | Enable toast notifications for security events. |
-| **LogToStreamerBot** | `bool` | `true` | Whether to output logs to Streamer.bot's internal log. |
-| **ExposeVariables** | `bool?` | `null` | Globally control variable exposure override. Null means defer to Profile setting. |
-| **Giveaway Global WheelApiKey** | `string` | *(Empty)* | **Modern**: Directly set this Global Variable in Streamer.bot to your API Key. |
-| **WheelApiKeyVar** | `string` | `"Wheel Of Names Api Key"` | **Legacy**: The name of the global variable storing the Wheel of Names API Key. |
-| **EncryptionSalt** | `string` | `null` | Salt used for encrypting secrets. Auto-generated. |
-| **LogRetentionDays** | `int` | `90` | Number of days to retain log files. |
-| **LogSizeCapMB** | `int` | `100` | Maximum total size of the logs directory in MB. |
-| **LogMaxFileSizeMB** | `int` | `10` | Maximum size of a single log file in MB before rotation. |
-| **RunMode** | `string` | `"Mirror"` | Controls how configuration is stored and synchronized. Options: FileSystem, GlobalVar, ReadOnlyVar, Mirror. |
-| **LogLevel** | `string` | `"INFO"` | Minimum log level to record. |
-| **FallbackPlatform** | `string` | `"Twitch"` | Platform to send messages to if no active stream is detected. |
-| **EnabledPlatforms** | `List<string>` | `(Complex Object)` | List of platforms to support (Twitch, YouTube, Kick). |
-| **Language** | `string` | `"en-US"` | Language code for localization. |
-| **CustomStrings** | `string>` | `(Complex Object)` | Custom string overrides for localization. |
-| **ImportGlobals** | `string>` | `(Complex Object)` | Global variables imported from Streamer.bot. |
-| **StatePersistenceMode** | `string` | `"Both"` | Where to store active giveaway state (entries, etc.). Options: File, GlobalVar, Both. |
-| **StateSyncIntervalSeconds** | `int` | `30` | Interval in seconds for flushing state to storage. |
-| **ConfigReloadIntervalSeconds** | `int` | `5` | Interval for checking config file updates. |
-| **MessageIdCacheTtlMinutes** | `int` | `5` | Time to live for message ID cache. |
-| **MessageIdCleanupIntervalMs** | `int` | `60000` | Interval for cleaning up old message IDs. |
-| **ApiKeyValidationCacheMinutes** | `int` | `30` | How long to cache API key validation results. |
-| **MinUsernameEntropy** | `double` | `2.5` | Minimum entropy for username validation. |
-| **LogPruneProbability** | `int` | `100` | Probability (1/N) of running log pruning on a log call. |
-| **ConfigBackupCount** | `int` | `10` | Number of config backups to keep. |
-| **RegexTimeoutMs** | `int` | `100` | Timeout for regex operations in ms. |
-| **HttpClientTimeoutSeconds** | `int` | `30` | Timeout for HTTP requests in seconds. |
-| **SpamWindowSeconds** | `int` | `60` | Window size for spam detection in seconds. |
+| **Instructions** | `string[]` | `(Complex Object)` | Example instructions displayed at the top of the JSON config file. These are for user guidance and are not used by the bot logic. |
+| **TriggerPrefixHelp** | `string[]` | `(Complex Object)` | Help text for configuring triggers, displayed in the JSON file. |
+| **Profiles** | `GiveawayProfileConfig>` | `(Complex Object)` | Dictionary of giveaway profiles. Key is the profile name (e.g., "Main"). |
+| **Globals** | `GlobalSettings` | `(Complex Object)` | Global settings applicable to all profiles. |
 
 ## GiveawayProfileConfig
 | Setting | Type | Default | Description |
@@ -62,3 +38,4 @@
 | **WinChance** | `double` | `1.0` | Probability (0.0-1.0) that any entry is accepted. |
 | **Messages** | `string>` | `(Complex Object)` | Custom message overrides. |
 | **TimerDuration** | `string` | `null` | Duration string for auto-closing giveaways. |
+
