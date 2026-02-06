@@ -1,6 +1,6 @@
 # Frequently Asked Questions (FAQ)
 
-> **Version**: 1.4.3
+> **Version**: 1.5.0
 >
 > **[← Back to USER_GUIDE](User-Guide) | [Advanced Topics →](Advanced-Configuration)**
 
@@ -38,8 +38,8 @@
 **Cause:** Bot cannot find a valid config source.
 **Fix:**
 
-- If RunMode is `FileSystem`, ensure `giveaway_config.json` is in `data/Giveaway Helper/config/`.
-- If RunMode is `GlobalVar`, ensure `GiveawayBot_Config` variable is populated.
+- If RunMode is `FileSystem`, Text Source: "Entries: %Giveaway Main Entry Count% | Winner: %Giveaway Main Winner Name%"r/config/`.
+- If RunMode is `GlobalVar`, ensure `Giveaway Global Config` variable is populated.
 
 ---
 
@@ -149,7 +149,7 @@ _(Requires Windows 10/11 and Streamer.bot notifications enabled)_
 
 1. **JSON File** (recommended): Edit `giveaway_config.json` directly
 2. **In-Chat**: `!giveaway profile config Main MaxEntriesPerMinute=100`
-3. **Streamer.bot Variables**: Edit `GiveawayBot_Profile_Main_MaxEntriesPerMinute`
+3. **Streamer.bot Variables**: Edit `Giveaway Main Max Entries Per Minute`
 
 ### Q: What's the difference between `DumpEntriesOnEnd` and `DumpEntriesOnEntry`?
 
@@ -175,7 +175,7 @@ when time runs out.
 ### Q: Can I change what the bot says?
 
 **A:** Yes! You can override any message (like "Winner Selected") by adding a `"Messages"` block to your config, or
-by simply setting a global variable like `GiveawayBot_Main_Msg_WinnerSelected`. See the [User Guide](User-Guide)
+by simply setting a global variable like `Giveaway Main Msg Winner Selected`. See the [User Guide](User-Guide)
 for details.
 
 ---

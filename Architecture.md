@@ -110,7 +110,7 @@ Custom logging implementation.
 4. **Announcement**:
    - Chat message.
    - Toast notification (if enabled).
-   - OBS variable update (`%GiveawayBot_Main_WinnerName%`).
+   - OBS variable update (`%Giveaway Main Winner Name%`).
 
 ## Persistence Model
 

@@ -1,6 +1,6 @@
 # Streamer.bot Giveaway Assistant - Comprehensive User Guide
 
-> **Version**: 1.4.2
+> **Version**: 1.5.0
 > **Compatibility**: Streamer.bot v0.2.3+ (Targeting .NET Framework 4.8 / C# 7.3)
 > 📖 **Additional Documentation:**
 >
@@ -457,7 +457,7 @@ You've completed your first giveaway!
    ```
 
 3. **OBS Setup:**
-   - Text Source: `Entries: %GiveawayBot_Main_EntryCount%`
+   - Text Source: `Entries: %Giveaway Main Entry Count%`
    - Shows combined count from all platforms
 
 **Note**: Entries are de-duplicated by UserID, so users on both platforms can only enter once.
@@ -648,7 +648,7 @@ These affect the entire bot behavior (found under `"Globals"` key).
 | `StatePersistenceMode`            | String | `Both`                  | Where to save active entries: `File`, `GlobalVar`, `Both`.                            |
 | `LogRetentionDays`                | Int    | `90`                    | How many days to keep logs before deletion.                                           |
 | `LogSizeCapMB`                    | Int    | `100`                   | Maximum size of the logs folder in MB (prunes oldest first).                          |
-| `GiveawayBot_Globals_WheelApiKey` | String | _(Empty)_               | **New**: Set this Global Variable directly! (Recommended).                            |
+| `Giveaway Global WheelApiKey` | String | _(Empty)_               | **New**: Set this Global Variable directly! (Recommended).                            |
 | `WheelApiKeyVar`                  | String | `WheelOfNamesApiKey`    | **Legacy**: Name of the _Streamer.bot Variable_ holding your API key.                 |
 | `EnabledPlatforms`                | List   | `["Twitch", "YouTube"]` | Specific platforms to listen to and broadcast on.                                     |
 | `FallbackPlatform`                | String | `Twitch`                | Default platform for messages if bot is offline.                                      |
@@ -675,7 +675,7 @@ When you run `!giveaway start`, the bot will announce the time and automatically
 #### Dynamic Updates (New!)
 
 You can change the time limit _while the giveaway is running_ by updating the global variable:
-`GiveawayBot_<ProfileName>_TimerDuration` (e.g., set to `2m`)
+`Giveaway <ProfileName> Timer Duration` (e.g., set to `2m`)
 
 The bot will immediately:
 
@@ -715,8 +715,8 @@ Add a `"Messages"` block to your profile config:
 **Method 2: Global Variable Sync (Streamer.bot)**
 You can update messages dynamically by setting global variables directly in Streamer.bot (no JSON required!).
 
-- **Variable Name**: `GiveawayBot_<ProfileName>_Msg_<Key>`
-- **Example Variable**: `GiveawayBot_Main_Msg_EntryAccepted`
+- **Variable Name**: `Giveaway <ProfileName> Msg <Key>`
+- **Example Variable**: `Giveaway Main Msg Entry Accepted`
 - **Example Value**: `Success! You have {0} tickets.`
 
 The bot checks these variables automatically. To revert to the default or profile config, just delete the global variable.
@@ -734,7 +734,7 @@ Each Profile (e.g. `"Main"`) has its own independent settings.
 | `EnableEntropyCheck`         | Bool   | `true`  | Enable "smash name" detection (e.g. `asdfgh`).                                  |
 | `EnableWheel`                | Bool   | `false` | Uploads entrants to Wheel of Names API on `!draw`.                              |
 | `EnableObs`                  | Bool   | `false` | Updates OBS Browser Source on `!draw`.                                          |
-| `ExposeVariables`            | Bool   | `false` | **New**: If true, publishes all live stats to `GiveawayBot_<Profile>_...`.      |
+| `ExposeVariables`            | Bool   | `false` | **New**: If true, publishes all live stats to `Giveaway <Profile> ...`.      |
 | `DumpEntriesOnEnd`           | Bool   | `true`  | Saves a `.txt` file of all entrants when closed.                                |
 | `DumpEntriesOnEntry`         | Bool   | `false` | Writes entries to txt file as accepted (real-time, throttled).                  |
 | `DumpEntriesOnEntryThrottle` | Int    | `10`    | Seconds between batch writes (min: 5, max: 300). Auto-clamped if out of bounds. |
@@ -831,42 +831,43 @@ Want **Nightbot** or **Moobot** to control your giveaway? You can whitelist exte
 The bot exposes extremely detailed metrics to **Streamer.bot Global Variables**. You can use these in C# Actions or OBS
 Text Sources (syntax `%VariableName%`).
 
-**Core Metrics (Requires `ExposeVariables: true` in profile):**
-
-- `GiveawayBot_Main_IsActive` (True/False)
-- `GiveawayBot_Main_EntryCount` (Unique users)
-- `GiveawayBot_Main_TicketCount` (Total tickets incl. luck)
-- `GiveawayBot_Main_WinnerName`
+**Core Metrics (Requires `ExposeVariables: true` in profile. Assuming your profile is named `Main`):**
+- `Giveaway Main Is Active` (True/False)
+- `Giveaway Main Entry Count` (Unique users)
+- `Giveaway Main Ticket Count` (Total tickets incl. luck)
+- `Giveaway Main Winner Name` (Populated after draw)
+- `Giveaway Main Last Entry` (Username of the last accepted entry)
 
 **System Metrics (Always Available):**
 
-- `GiveawayBot_Metrics_Entries_Total` (Lifetime entries)
-- `GiveawayBot_Metrics_Entries_Rejected` (Blocked bots)
-- `GiveawayBot_Metrics_Winners_Total` (Lifetime winners)
-- `GiveawayBot_Metrics_ApiErrors` (Wheel API fail count)
-- `GiveawayBot_Metrics_SystemErrors` (Internal exceptions)
-- `GiveawayBot_Metrics_LoopDetected` (Anti-loop triggers prevented)
+| `Giveaway Global Metrics Entries Total`           | Integer | Lifetime entries accepted                  |
+| `Giveaway Global Metrics Entries Rejected`        | Integer | Spam/bots/regex-mismatches blocked         |
+| `Giveaway Global Metrics Winners Total`           | Integer | Total winners drawn                        |
+| `Giveaway Global Metrics Entries Processed`       | Integer | Total entry commands handled               |
+| `Giveaway Global Metrics Api Errors`               | Integer | Total API failures (Wheel + General)       |
+| `Giveaway Global Metrics System Errors`            | Integer | Internal exceptions rooted in bot logic    |
+| `Giveaway Global Metrics Loop Detected`            | Integer | Anti-loop protection triggers fired        |
 
-**Enhanced Diagnostics (Phase 9 - Cache & Anti-Loop):**
+**Performance Metrics:**
 
-- `GiveawayBot_Metrics_CacheSize` (Message ID cache size)
-- `GiveawayBot_Metrics_CleanupCount` (Cache cleanup operations)
-- `GiveawayBot_Metrics_LoopByMsgId` (Loops detected via message ID)
-- `GiveawayBot_Metrics_LoopByToken` (Loops detected via invisible token)
-- `GiveawayBot_Metrics_LoopByBotFlag` (Loops detected via bot flag)
-- `GiveawayBot_Metrics_ConfigReloads` (Configuration reload count)
-- `GiveawayBot_Metrics_FileIOErrors` (File I/O error count)
+- `Giveaway Global Metrics Cache Size` (Message ID cache size)
+- `Giveaway Global Metrics Cleanup Count` (Cache cleanup operations)
+- `Giveaway Global Metrics Loop By Msg Id` (Loops detected via message ID)
+- `Giveaway Global Metrics Loop By Token` (Loops detected via invisible token)
+- `Giveaway Global Metrics Loop By Bot Flag` (Loops detected via bot flag)
+- `Giveaway Global Metrics Config Reloads` (Configuration reload count)
+- `Giveaway Global Metrics File IO Errors` (File I/O error count)
 
-**Performance Metrics (Phase 10 - Stopwatch Tracking):**
+**Detailed Timing:**
 
-- `GiveawayBot_Metrics_EntriesProcessed` (Entry processing count)
-- `GiveawayBot_Metrics_EntryProcessingTotalMs` (Total entry processing time)
-- `GiveawayBot_Metrics_EntryProcessingAvgMs` (Average entry processing time)
-- `GiveawayBot_Metrics_WinnerDrawAttempts` (Winner draw attempt count)
-- `GiveawayBot_Metrics_WinnerDrawSuccesses` (Winner draw success count)
-- `GiveawayBot_Metrics_WheelApiCalls` (Wheel API call count)
-- `GiveawayBot_Metrics_WheelApiTotalMs` (Total Wheel API latency)
-- `GiveawayBot_Metrics_WheelApiAvgMs` (Average Wheel API latency)
+- `Giveaway Global Metrics Entries Processed` (Entry processing count)
+- `Giveaway Global Metrics Entry Processing Total Ms` (Total entry processing time)
+- `Giveaway Global Metrics Entry Processing Avg Ms` (Average entry processing time)
+- `Giveaway Global Metrics Winner Draw Attempts` (Winner draw attempt count)
+- `Giveaway Global Metrics Winner Draw Successes` (Winner draw success count)
+- `Giveaway Global Metrics Wheel Api Calls` (Wheel API call count)
+- `Giveaway Global Metrics Wheel Api Total Ms` (Total Wheel API latency)
+- `Giveaway Global Metrics Wheel Api Avg Ms` (Average Wheel API latency)
 
 ### Performance & Limits
 
@@ -879,10 +880,10 @@ You can update key settings on-the-fly using Streamer.bot Global Variables (no r
 
 | Variable                                    | Type    | Description                                 |
 | :------------------------------------------ | :------ | :------------------------------------------ |
-| `GiveawayBot_<Profile>_TimerDuration`       | String  | Updates auto-close timer (e.g. `5m`, `30s`) |
-| `GiveawayBot_<Profile>_MaxEntriesPerMinute` | Int     | Updates spam rate limit                     |
-| `GiveawayBot_<Profile>_RequireSubscriber`   | Bool    | Toggles sub-only mode                       |
-| `GiveawayBot_<Profile>_SubLuckMultiplier`   | Decimal | Updates subscriber luck bonus               |
+| `Giveaway <Profile> Timer Duration`       | String  | Updates auto-close timer (e.g. `5m`, `30s`) |
+| `Giveaway <Profile> Max Entries Per Minute` | Int     | Updates spam rate limit                     |
+| `Giveaway <Profile> Require Subscriber`   | Bool    | Toggles sub-only mode                       |
+| `Giveaway <Profile> Sub Luck Multiplier`   | Decimal | Updates subscriber luck bonus               |
 
 _Changes take effect immediately on the next trigger execution._
 

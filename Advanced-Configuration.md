@@ -1,6 +1,6 @@
 # Advanced Topics & Technical Guide
 
-> **Version**: 1.4.3
+> **Version**: 1.5.0
 >
 > **[← Back to USER_GUIDE](User-Guide) | [FAQ →](FAQ)**
 
@@ -178,9 +178,9 @@ To trigger an action, use the **Core -> Global Variables -> Set Global Variable*
 
 | Goal               | Variable Name                         | Set Value to... | Effect                                                  |
 | :----------------- | :------------------------------------ | :-------------- | :------------------------------------------------------ |
-| **Start Giveaway** | `GiveawayBot_<Profile>_IsActive`      | `True`          | Opens the giveaway (if closed). Triggers `HandleStart`. |
-| **End Giveaway**   | `GiveawayBot_<Profile>_IsActive`      | `False`         | Closes the giveaway (if open). Triggers `HandleEnd`.    |
-| **Change Timer**   | `GiveawayBot_<Profile>_TimerDuration` | `"5m"`          | Updates auto-close timer and announces new time.        |
+| **Start Giveaway** | `Giveaway <Profile> Is Active`      | `True`          | Opens the giveaway (if closed). Triggers `HandleStart`. |
+| **End Giveaway**   | `Giveaway <Profile> Is Active`      | `False`         | Closes the giveaway (if open). Triggers `HandleEnd`.    |
+| **Change Timer**   | `Giveaway <Profile> Timer Duration` | `"5m"`          | Updates auto-close timer and announces new time.        |
 
 > [!IMPORTANT]
 > **System Override**: Variable-based triggers bypass the usual "Moderator" permission check,
@@ -246,35 +246,35 @@ C:\Users\<You>\Streamer.bot\data\Giveaway Helper\
 
 | Variable Name                               | Type     | Update Frequency           | Example               |
 | ------------------------------------------- | -------- | -------------------------- | --------------------- |
-| `GiveawayBot_<Profile>_IsActive`            | Boolean  | Immediate (on start/end)   | `true`                |
-| `GiveawayBot_<Profile>_EntryCount`          | Integer  | Per entry (+1)             | `47`                  |
-| `GiveawayBot_<Profile>_TicketCount`         | Integer  | Per entry (incl. sub luck) | `68`                  |
-| `GiveawayBot_<Profile>_WinnerName`          | String   | On draw                    | `CoolViewer123`       |
-| `GiveawayBot_<Profile>_WinnerUserId`        | String   | On draw                    | `987654321`           |
-| `GiveawayBot_<Profile>_LastEntry`           | String   | Per entry                  | `NewUser456`          |
-| `GiveawayBot_<Profile>_DrawTime`            | DateTime | On draw                    | `2026-01-28 14:30:00` |
-| `GiveawayBot_<Profile>_WinnerCount`         | Integer  | Per Draw                   | `3`                   |
-| `GiveawayBot_<Profile>_CumulativeEntries`   | Integer  | Per entry                  | `150`                 |
-| `GiveawayBot_<Profile>_SubEntryCount`       | Integer  | Per entry                  | `12`                  |
-| `GiveawayBot_<Profile>_TimerDuration`       | String   | On config change           | `10m`                 |
-| `GiveawayBot_<Profile>_Msg_<Key>`           | String   | On config change           | `Winner is {0}!`      |
-| `GiveawayBot_<Profile>_MaxEntriesPerMinute` | Integer  | On config change           | `100`                 |
-| `GiveawayBot_<Profile>_RequireSubscriber`   | Boolean  | On config change           | `true`                |
-| `GiveawayBot_<Profile>_SubLuckMultiplier`   | Decimal  | On config change           | `1.5`                 |
+| `Giveaway <Profile> Is Active`            | Boolean  | Immediate (on start/end)   | `true`                |
+| `Giveaway <Profile> Entry Count`          | Integer  | Per entry (+1)             | `47`                  |
+| `Giveaway <Profile> Ticket Count`         | Integer  | Per entry (incl. sub luck) | `68`                  |
+| `Giveaway <Profile> Winner Name`          | String   | On draw                    | `CoolViewer123`       |
+| `Giveaway <Profile> Winner User Id`        | String   | On draw                    | `987654321`           |
+| `Giveaway <Profile> Last Entry`           | String   | Per entry                  | `NewUser456`          |
+| `Giveaway <Profile> Draw Time`            | DateTime | On draw                    | `2026-01-28 14:30:00` |
+| `Giveaway <Profile> Winner Count`         | Integer  | Per Draw                   | `3`                   |
+| `Giveaway <Profile> Cumulative Entries`   | Integer  | Per entry                  | `150`                 |
+| `Giveaway <Profile> Sub Entry Count`       | Integer  | Per entry                  | `12`                  |
+| `Giveaway <Profile> Timer Duration`       | String   | On config change           | `10m`                 |
+| `Giveaway <Profile> Msg <Key>`           | String   | On config change           | `Winner is {0}!`      |
+| `Giveaway <Profile> Max Entries Per Minute` | Integer  | On config change           | `100`                 |
+| `Giveaway <Profile> Require Subscriber`   | Boolean  | On config change           | `true`                |
+| `Giveaway <Profile> Sub Luck Multiplier`   | Decimal  | On config change           | `1.5`                 |
 
 ### Configuration Variables
 
 | Variable Name                           | Default          | Description                                            |
 | :-------------------------------------- | :--------------- | :----------------------------------------------------- |
-| `GiveawayBot_RunMode`                   | `Mirror`         | Config sync mode                                       |
-| `GiveawayBot_LogLevel`                  | `INFO`           | Minimum log severity                                   |
-| `GiveawayBot_LogMaxFileSizeMB`          | `10`             | Max size of a single log file                          |
-| `GiveawayBot_LogSizeCapMB`              | `100`            | Total log directory size cap                           |
-| `GiveawayBot_LogPruneProbability`       | `100`            | 1-in-N chance to prune logs on startup                 |
-| `GiveawayBot_Globals_WheelApiKey`       | _(empty)_        | Wheel API key (Auto-Encrypts if entered as plain text) |
-| `GiveawayBot_Globals_WheelApiKeyStatus` | `Missing`        | Current status of the API Key                          |
-| `GiveawayBot_Globals_EnabledPlatforms`  | `Twitch,YouTube` | Comma-separated list of active platforms               |
-| `GiveawayBot_Globals_SecurityToasts`    | `True`           | Toggle for security-related notifications              |
+| `Giveaway Global Run Mode`                   | `Mirror`         | Config sync mode                                       |
+| `Giveaway Global Log Level`                  | `INFO`           | Minimum log severity                                   |
+| `Giveaway Global Log Max File Size MB`          | `10`             | Max size of a single log file                          |
+| `Giveaway Global Log Size Cap MB`              | `100`            | Total log directory size cap                           |
+| `Giveaway Global Log Prune Probability`       | `100`            | 1-in-N chance to prune logs on startup                 |
+| `Giveaway Global Wheel Api Key`       | _(empty)_        | Wheel API key (Auto-Encrypts if entered as plain text) |
+| `Giveaway Global Wheel Api Key Status` | `Missing`        | Current status of the API Key                          |
+| `Giveaway Global Enabled Platforms`  | `Twitch,YouTube` | Comma-separated list of active platforms               |
+| `Giveaway Global Security Toasts`    | `True`           | Toggle for security-related notifications              |
 
 ### Global Metrics
 
@@ -282,27 +282,27 @@ C:\Users\<You>\Streamer.bot\data\Giveaway Helper\
 
 | Variable Name                                 | Type    | Description                                |
 | :-------------------------------------------- | :------ | :----------------------------------------- |
-| `GiveawayBot_Metrics_Entries_Total`           | Integer | Lifetime entries accepted                  |
-| `GiveawayBot_Metrics_Entries_Rejected`        | Integer | Spam/bots/regex-mismatches blocked         |
-| `GiveawayBot_Metrics_Winners_Total`           | Integer | Total winners drawn                        |
-| `GiveawayBot_Metrics_Entries_Processed`       | Integer | Total entry commands handled               |
-| `GiveawayBot_Metrics_Entry_Processing_Avg_Ms` | Integer | Avg time to process an entry (performance) |
-| `GiveawayBot_Metrics_File_IO_Errors`          | Integer | Disk write failures (check permissions)    |
-| `GiveawayBot_Metrics_Config_Reloads`          | Integer | Number of times config was reloaded        |
-| `GiveawayBot_Metrics_LoopDetected`            | Integer | Anti-loop protection triggers fired        |
-| `GiveawayBot_Metrics_ApiErrors`               | Integer | Total API failures (Wheel + General)       |
-| `GiveawayBot_Metrics_SystemErrors`            | Integer | Internal exceptions rooted in bot logic    |
+| `Giveaway Global Metrics Entries Total`           | Integer | Lifetime entries accepted                  |
+| `Giveaway Global Metrics Entries Rejected`        | Integer | Spam/bots/regex-mismatches blocked         |
+| `Giveaway Global Metrics Winners Total`           | Integer | Total winners drawn                        |
+| `Giveaway Global Metrics Entries Processed`       | Integer | Total entry commands handled               |
+| `Giveaway Global Metrics Entry Processing Avg Ms` | Integer | Avg time to process an entry (performance) |
+| `Giveaway Global Metrics File IO Errors`          | Integer | Disk write failures (check permissions)    |
+| `Giveaway Global Metrics Config Reloads`          | Integer | Number of times config was reloaded        |
+| `Giveaway Global Metrics Loop Detected`            | Integer | Anti-loop protection triggers fired        |
+| `Giveaway Global Metrics Api Errors`               | Integer | Total API failures (Wheel + General)       |
+| `Giveaway Global Metrics System Errors`            | Integer | Internal exceptions rooted in bot logic    |
 
 **Wheel of Names Metrics**:
 
 | Variable Name                             | Type    | Description                            |
 | :---------------------------------------- | :------ | :------------------------------------- |
-| `GiveawayBot_Metrics_WheelApiCalls`       | Integer | Total calls to Wheel of Names API      |
-| `GiveawayBot_Metrics_WheelApiTotalMs`     | Integer | Total time spent waiting for Wheel API |
-| `GiveawayBot_Metrics_WheelApiAvgMs`       | Integer | Avg latency for Wheel API calls        |
-| `GiveawayBot_Metrics_WheelApiErrors`      | Integer | API failures (5xx, Network)            |
-| `GiveawayBot_Metrics_WheelApiInvalidKeys` | Integer | Auth failures (403)                    |
-| `GiveawayBot_Metrics_WheelApiTimeouts`    | Integer | Requests that took too long            |
+| `Giveaway Global Metrics Wheel Api Calls`       | Integer | Total calls to Wheel of Names API      |
+| `Giveaway Global Metrics Wheel Api Total Ms`     | Integer | Total time spent waiting for Wheel API |
+| `Giveaway Global Metrics Wheel Api Avg Ms`       | Integer | Avg latency for Wheel API calls        |
+| `Giveaway Global Metrics Wheel Api Errors`      | Integer | API failures (5xx, Network)            |
+| `Giveaway Global Metrics Wheel Api Invalid Keys` | Integer | Auth failures (403)                    |
+| `Giveaway Global Metrics Wheel Api Timeouts`    | Integer | Requests that took too long            |
 
 ### Internal State Variables
 
@@ -310,12 +310,12 @@ C:\Users\<You>\Streamer.bot\data\Giveaway Helper\
 
 | Variable Name                              | Description                            |
 | :----------------------------------------- | :------------------------------------- |
-| `GiveawayBot_Globals_Config`               | Full JSON content of current config    |
-| `GiveawayBot_Globals_Config_LastWriteTime` | Timestamp of last config file write    |
-| `GiveawayBot_Globals_LastConfigErrors`     | Error message if config failed to load |
-| `GiveawayBot_Globals_BackupCount`          | Number of config backups found         |
-| `GiveawayBot_Globals_Instructions`         | Header instructions from config file   |
-| `GiveawayBot_Globals_TriggerHelp`          | Trigger prefix help text               |
+| `Giveaway Global Config`               | Full JSON content of current config    |
+| `Giveaway Global Config Last Write Time` | Timestamp of last config file write    |
+| `Giveaway Global Last Config Errors`     | Error message if config failed to load |
+| `Giveaway Global Backup Count`          | Number of config backups found         |
+| `Giveaway Global Instructions`         | Header instructions from config file   |
+| `Giveaway Global Trigger Help`          | Trigger prefix help text               |
 
 **OBS Usage Example:**
 
@@ -447,7 +447,7 @@ Create HTML file in OBS Browser Source:
       setInterval(() => {
         // Use Streamer.bot API to fetch variable
         fetch(
-          "http://localhost:7474/GetGlobalVar?name=GiveawayBot_Main_EntryCount",
+          "http://localhost:7474/GetGlobalVar?name=Giveaway Main Entry Count",
         )
           .then((r) => r.json())
           .then((data) => {

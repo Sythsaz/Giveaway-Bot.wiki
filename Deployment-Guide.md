@@ -97,7 +97,7 @@ Verify everything is working:
    ```text
    =========================================
    GIVEAWAY BOT - SYSTEM TEST
-   Version: 1.4.2
+   Version: 1.5.0
    =========================================
    ✓ Config loaded successfully
    ✓ 1 profile found: Main
@@ -325,7 +325,7 @@ Display giveaway info on your stream using Streamer.bot global variables.
 1. In the **Text** field, enter:
 
    ```text
-   Entries: %GiveawayBot_Main_EntryCount%
+   Entries: %Giveaway Main Entry Count%
    ```
 
 1. Style the text (font, color, size)
@@ -339,7 +339,7 @@ Display giveaway info on your stream using Streamer.bot global variables.
 1. In the **Text** field, enter:
 
    ```text
-   Giveaway: %GiveawayBot_Main_IsActive%
+   Giveaway: %Giveaway Main Is Active%
    ```
 
 1. _(Optional)_ Use **Color Alteration** filter:
@@ -353,7 +353,7 @@ Show/hide a scene element based on giveaway status:
 1. Create a **Group** or **Scene** for giveaway elements
 2. Right-click → **Filters**
 3. Add **Show/Hide** filter
-4. **Variable**: `GiveawayBot_Main_IsActive`
+4. **Variable**: `Giveaway Main Is Active`
 5. **Condition**: Show when `true`, Hide when `false`
 
 > **⚠️ Important**: Set `ExposeVariables: true` in your profile config (or use `RunMode: Mirror`) for OBS integration

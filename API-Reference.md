@@ -1,851 +1,2112 @@
 # API Reference
-
-Complete technical reference for the Giveaway Bot.
+> Auto-generated from source code comments.
 
 ## Table of Contents
-
-- [Configuration Classes](#configuration-classes)
-- [Commands](#commands)
-- [Trigger System](#trigger-system)
-- [Global Variables](#global-variables)
-- [Enums](#enums)
+- [IGiveawayCPH](#igiveawaycph)
+- [Loc](#loc)
+- [GiveawayManager](#giveawaymanager)
+- [TriggerResult](#triggerresult)
+- [TriggerInspector](#triggerinspector)
+- [PersistenceService](#persistenceservice)
+- [FileLogger](#filelogger)
+- [EntryValidator](#entryvalidator)
+- [GiveawayBotConfig](#giveawaybotconfig)
+- [GlobalSettings](#globalsettings)
+- [GiveawayProfileConfig](#giveawayprofileconfig)
+- [BotListenerRule](#botlistenerrule)
+- [WheelConfig](#wheelconfig)
+- [GiveawayState](#giveawaystate)
+- [Entry](#entry)
+- [WheelOfNamesClient](#wheelofnamesclient)
+- [MultiPlatformMessenger](#multiplatformmessenger)
+- [ObsController](#obscontroller)
+- [MetricsContainer](#metricscontainer)
+- [IEventBus](#ieventbus)
+- [IGiveawayEvent](#igiveawayevent)
+- [GiveawayEventBus](#giveawayeventbus)
+- [GiveawayStartedEvent](#giveawaystartedevent)
+- [GiveawayEndedEvent](#giveawayendedevent)
+- [WinnerSelectedEvent](#winnerselectedevent)
+- [EntryAcceptedEvent](#entryacceptedevent)
+- [WheelReadyEvent](#wheelreadyevent)
+- [UserMetricSet](#usermetricset)
+- [UpdateService](#updateservice)
 
 ---
 
-## Configuration Classes
+## IGiveawayCPH
+> Interface wrapper for Streamer.bot's `CPH` object. Allows us to mock the CPH interaction for unit testing outside of Streamer.bot.
 
-### GiveawayBotConfig
+### Methods
 
-Top-level configuration object for the entire giveaway system.
+#### `public bool Execute()`
+```csharp
+public bool Execute()
+```
+Entry point for the Streamer.bot Action. This method is called every time the action is triggered. It ensures the manager is initialized and then processes the current trigger.
 
-**File Location**: `giveaway_config.json`
+---
 
-**Properties**:
+## Loc
+> Static Localization Helper. Manages default strings and user overrides from config.
 
-| Property   | Type                                        | Default             | Description                             |
-| ---------- | ------------------------------------------- | ------------------- | --------------------------------------- |
-| `Profiles` | `Dictionary<string, GiveawayProfileConfig>` | `{ "Main": {...} }` | Collection of giveaway profiles by name |
-| `Globals`  | `GlobalSettings`                            | `{}`                | Global configuration settings           |
+## GiveawayManager
+> Core logic manager for the Giveaway Bot. Handles configuration loading, state management, trigger routing, and command execution.
 
-**Example**:
+### Methods
 
-```json
-{
-  "Profiles": {
-    "Main": { ... },
-    "Weekly": { ... }
-  },
-  "Globals": {
-    "RunMode": "Mirror",
-    "LogLevel": "INFO"
-  }
+#### `public static GiveawayBotConfig GlobalConfig`
+```csharp
+public static GiveawayBotConfig GlobalConfig
+```
+Gets or sets the globally shared configuration object. This is static to allow access from helper classes (like CPHAdapter logs), but effectively owned by the singleton GiveawayManager.
+
+---
+#### `public static GiveawayBotConfig StaticConfig => _globalConfig`
+```csharp
+public static GiveawayBotConfig StaticConfig => _globalConfig
+```
+Accessor for use in static contexts (like logging).
+
+---
+#### `public ConcurrentDictionary<string, GiveawayState> States { get; private set; }`
+```csharp
+public ConcurrentDictionary<string, GiveawayState> States { get; private set; }
+```
+Thread-safe dictionary of active giveaway states, keyed by profile name (e.g., "Main", "Weekly").
+
+---
+#### `private void SetGlobalVarIfChanged(CPHAdapter adapter, string varName, object value, bool persisted = true)`
+```csharp
+private void SetGlobalVarIfChanged(CPHAdapter adapter, string varName, object value, bool persisted = true)
+```
+Helper to set a global variable only if the value has changed. Dramatically reduces log spam by avoiding redundant SetGlobalVar calls.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH Adapter |
+| **varName** | Variable Name |
+| **value** | New Value |
+| **persisted** | Persist to disk (default true) |
+
+---
+#### `public GiveawayManager()`
+```csharp
+public GiveawayManager()
+```
+Initializes a new instance of the <see cref="GiveawayManager"/> class. Sets up the state container.
+
+---
+#### `public static string SanitizePath(string input)`
+```csharp
+public static string SanitizePath(string input)
+```
+Sanitizes a string by replacing the application base directory with [BaseDir]. Prevents leaking absolute paths in chat messages.
+
+| Parameter | Description |
+| :--- | :--- |
+| **input** | The raw path string. |
+
+**Returns**: The sanitized string with [BaseDir] placeholder.
+
+---
+#### `public static string PickRandomMessage(string rawMsg)`
+```csharp
+public static string PickRandomMessage(string rawMsg)
+```
+Selects a random message option if the input contains delimiters (| or ,). Prioritizes Pipe (|) splitting. duplicate commas are treated as text if pipes exist.
+
+| Parameter | Description |
+| :--- | :--- |
+| **rawMsg** | The input message string (potentially containing delimiters). |
+
+**Returns**: A single selected message string.
+
+---
+#### `public static int? ParseDuration(string durationStr)`
+```csharp
+public static int? ParseDuration(string durationStr)
+```
+Parses a duration string (e.g., "10m", "1h", "30s") into total seconds. Defaults to minutes if no unit is specified (e.g., "5" -> 300s). Returns null if parsing fails.
+
+| Parameter | Description |
+| :--- | :--- |
+| **durationStr** | The duration string to parse. |
+
+---
+#### `public static bool TryParseDurationSafe(string durationStr, out int seconds, CPHAdapter adapter = null)`
+```csharp
+public static bool TryParseDurationSafe(string durationStr, out int seconds, CPHAdapter adapter = null)
+```
+Safely parses a duration string without throwing exceptions. Wraps ParseDuration logic in a try-catch for robustness.
+
+---
+#### `private List<string> ParseProfileTargets(CPHAdapter adapter, string input)`
+```csharp
+private List<string> ParseProfileTargets(CPHAdapter adapter, string input)
+```
+Resolves a target string (ProfileName, *, all, or comma-list) into a list of profile names.
+
+---
+#### `public void Dispose()`
+```csharp
+public void Dispose()
+```
+Disposes managed resources including timer and lock. Call this method on bot shutdown to prevent resource leaks.
+
+---
+#### `private void LifecycleTick(object state)`
+```csharp
+private void LifecycleTick(object state)
+```
+Periodic tick handler to check for timed giveaway expirations and periodic tasks.
+
+| Parameter | Description |
+| :--- | :--- |
+| **state** | The CPHAdapter instance. |
+
+---
+#### `public void Initialize(CPHAdapter adapter)`
+```csharp
+public void Initialize(CPHAdapter adapter)
+```
+Sets up the manager dependencies and loads initial state.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter for Streamer.bot interaction. |
+
+---
+#### `private void MigrateSecurity(CPHAdapter adapter)`
+```csharp
+private void MigrateSecurity(CPHAdapter adapter)
+```
+Migrates legacy security settings to the current standard. Generates a portable EncryptionSalt if one does not exist. Re-encrypts existing API keys using the new salt if necessary.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH Adapter for logging and variable access. |
+
+---
+#### `private void AutoEncryptApiKey(CPHAdapter adapter)`
+```csharp
+private void AutoEncryptApiKey(CPHAdapter adapter)
+```
+Automatically encrypts or upgrades API keys to AES-256-CBC encryption. Supports backward-compatible auto-conversion from legacy OBF (Base64) format. Warns users if legacy DPAPI keys are detected (non-portable).
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH Adapter for user notification. |
+
+---
+#### `public static string EncryptSecret(string plainText)`
+```csharp
+public static string EncryptSecret(string plainText)
+```
+Encrypts a secret using AES-256-CBC. Uses EncryptionSalt from GlobalConfig if available (portable), else falls back to MachineName (legacy).
+
+| Parameter | Description |
+| :--- | :--- |
+| **plainText** | The text to encrypt. |
+
+**Returns**: The encrypted string prefixed with "AES:", or null if input is empty.
+
+---
+#### `public static string DecryptSecret(string secret)`
+```csharp
+public static string DecryptSecret(string secret)
+```
+Decrypts AES-256-CBC encrypted secret. Tries configured EncryptionSalt first, then falls back to legacy MachineName. Auto-converts legacy OBF: format (Base64) to plaintext.
+
+---
+#### `private static string TryDecrypt(string secret, string seed)`
+```csharp
+private static string TryDecrypt(string secret, string seed)
+```
+Attempts to decrypt the provided secret using the given seed. Returns null if decryption fails.
+
+---
+#### `private static string SanitizeForLog(string input)`
+```csharp
+private static string SanitizeForLog(string input)
+```
+Sanitizes strings for logging - removes potential key/sensitive material. Redacts patterns that look like API keys, tokens, or encrypted blobs.
+
+---
+#### `private void CleanupExpiredMessageIds(CPHAdapter adapter)`
+```csharp
+private void CleanupExpiredMessageIds(CPHAdapter adapter)
+```
+Periodically cleans up expired message IDs from the anti-loop cache. Removes entries older than MESSAGE_ID_CACHE_TTL_MINUTES to prevent memory leak. Runs every MESSAGE_ID_CLEANUP_INTERVAL_MS milliseconds via timer.
+
+---
+#### `private void SyncEnhancedMetrics(CPHAdapter adapter)`
+```csharp
+private void SyncEnhancedMetrics(CPHAdapter adapter)
+```
+Synchronizes enhanced metrics to Streamer.bot global variables. Exposes diagnostic counters for real-time monitoring in UI. Optimized to only update variables that have changed to reduce log spam.
+
+---
+#### `private void IncGlobalMetric(CPHAdapter adapter, string n, long d = 1)`
+```csharp
+private void IncGlobalMetric(CPHAdapter adapter, string n, long d = 1)
+```
+Increments a global metric counter.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter instance. |
+| **n** | Metric name suffix (e.g., "Giveaway_Started"). |
+| **d** | Amount to increment (default: 1). |
+
+---
+#### `public static void TrackMetric(CPHAdapter adapter, string metricName, long delta = 1)`
+```csharp
+public static void TrackMetric(CPHAdapter adapter, string metricName, long delta = 1)
+```
+Public wrapper for incrementing global metrics (thread-safe). Allows external classes (e.g., WheelOfNamesClient, ObsController) to track metrics. Uses Streamer.bot's global variable locking mechanism for thread safety.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter instance (required) |
+| **metricName** | Metric name without prefix (e.g., "WheelAPI_Errors") |
+| **delta** | Amount to increment (default: 1) |
+
+---
+#### `private bool IsLoopDetected(CPHAdapter adapter, out string reason)`
+```csharp
+private bool IsLoopDetected(CPHAdapter adapter, out string reason)
+```
+Checks if a message/event should be ignored due to anti-loop protections. Returns true if the message should be IGNORED (loop detected). Implements three-layer protection: message ID dedup, invisible token, bot source flag.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter for argument extraction and logging |
+| **reason** | Output parameter explaining why loop was detected (if any) |
+
+**Returns**: True if loop detected (ignore message), False if safe to process
+
+---
+#### `private async Task<bool> HandleBotMessage(CPHAdapter adapter)`
+```csharp
+private async Task<bool> HandleBotMessage(CPHAdapter adapter)
+```
+Checks if the message is from an allowed external bot and triggers actions if it matches a pattern. Returns TRUE if an action was taken (handled), FALSE otherwise.
+
+---
+#### `private static List<string> ResolveBotList(CPHAdapter adapter, List<string> allowedBots)`
+```csharp
+private static List<string> ResolveBotList(CPHAdapter adapter, List<string> allowedBots)
+```
+Resolves the AllowedExternalBots list from multiple possible sources. Priority: File Path -> Streamer.bot Variable -> Inline List
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter for logging and variable access |
+| **allowedBots** | Source list from config (may be file path, variable name, or inline list) |
+
+**Returns**: Resolved list of bot names (case-sensitive)
+
+---
+#### `private async Task ExecuteExternalAction(CPHAdapter adapter, string profileName, string action, string userName, string userId, string message, string platform)`
+```csharp
+private async Task ExecuteExternalAction(CPHAdapter adapter, string profileName, string action, string userName, string userId, string message, string platform)
+```
+Executes an external action (like a toast or OBS change) based on a configured event name.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter. |
+| **profileName** | Current profile name. |
+| **action** | Action name ("Open", "Close", "Winner"). |
+| **userName** | User triggering the action. |
+| **userId** | User ID triggering the action. |
+| **message** | Original message content. |
+| **platform** | Platform of the trigger. |
+
+---
+#### `private bool IsUsernameRegexInvalid(string username, GiveawayProfileConfig config, CPHAdapter adapter)`
+```csharp
+private bool IsUsernameRegexInvalid(string username, GiveawayProfileConfig config, CPHAdapter adapter)
+```
+Validates username against configured regex pattern (if enabled). Returns true if username is INVALID (should be rejected). Includes 100ms timeout protection against ReDoS (Regular Expression Denial of Service) attacks.
+
+| Parameter | Description |
+| :--- | :--- |
+| **username** | Username to validate |
+| **config** | Profile configuration containing UsernameRegex |
+| **adapter** | CPH adapter for logging |
+
+**Returns**: True if username is INVALID (reject entry), False if valid or validation disabled
+
+---
+#### `private void IncUserMetric(CPHAdapter adapter, string u, string userName, string n, long d = 1)`
+```csharp
+private void IncUserMetric(CPHAdapter adapter, string u, string userName, string n, long d = 1)
+```
+Increments a user-specific metric counter, storing it in Streamer.bot's user variables. Also updates the in-memory cached metrics for real-time display.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter instance. |
+| **u** | The user's ID (e.g., Twitch User ID). |
+| **userName** | The user's display name. |
+| **n** | Metric key suffix (e.g., "EntriesTotal", "WinsTotal"). |
+| **d** | Amount to increment (default: 1). |
+
+---
+#### `public void SyncAllVariables(CPHAdapter adapter)`
+```csharp
+public void SyncAllVariables(CPHAdapter adapter)
+```
+Synchronizes Streamer.bot variables for ALL profiles and global settings. Useful after initialization or configuration changes. Strategy: 1. Reset 'touched' variables tracker. 2. Sync Global Settings (RunMode, API Keys, etc.). 3. Sync Profile Variables (Triggers, Configs, Live Stats). 4. Prune any variables that were NOT touched (Orphan cleanup).
+
+---
+#### `private static void PruneUnusedVariables(CPHAdapter adapter)`
+```csharp
+private static void PruneUnusedVariables(CPHAdapter adapter)
+```
+Identifies and removes Streamer.bot global variables starting with 'GiveawayBot_' that were not updated (touched) during the most recent synchronization.
+
+---
+#### `public void SyncGlobalVars(CPHAdapter adapter)`
+```csharp
+public void SyncGlobalVars(CPHAdapter adapter)
+```
+Exposes global management variables to Streamer.bot for visibility. Aggregates metrics from all profiles for a comprehensive sync. Optimized to avoid redundant log spam.
+
+---
+#### `private void UpdateMetric(CPHAdapter adapter, string name, long value)`
+```csharp
+private void UpdateMetric(CPHAdapter adapter, string name, long value)
+```
+Updates a snapshot metric (e.g., latency, processing time) without incrementing. Logs a performance warning if latency exceeds thresholds.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter instance. |
+| **name** | Metric name suffix (e.g., "EntryProcessingAvgMs"). |
+| **value** | The new value for the metric. |
+
+---
+#### `public void SaveDirtyMetrics(CPHAdapter adapter)`
+```csharp
+public void SaveDirtyMetrics(CPHAdapter adapter)
+```
+Persists the current in-memory metrics to storage (file/GlobalVar).
+
+---
+#### `private void SyncProfileVariables(CPHAdapter adapter, string profileName, GiveawayProfileConfig config, GiveawayState state, GlobalSettings globals)`
+```csharp
+private void SyncProfileVariables(CPHAdapter adapter, string profileName, GiveawayProfileConfig config, GiveawayState state, GlobalSettings globals)
+```
+Synchronizes profile-specific variables to Streamer.bot global variables. Handles 'ExposeVariables' logic to selectively show/hide runtime data. Optimized to avoid redundant log spam.
+
+---
+#### `private static bool? ParseBoolVariant(string input)`
+```csharp
+private static bool? ParseBoolVariant(string input)
+```
+Robustly parses a boolean value from various string representations (true, on, 1, yes, etc.). Returns null if the input cannot be parsed as a boolean.
+
+| Parameter | Description |
+| :--- | :--- |
+| **input** | The string to parse. |
+
+**Returns**: True, False, or null if parsing fails.
+
+---
+#### `private static int ParseDurationMinutes(string input)`
+```csharp
+private static int ParseDurationMinutes(string input)
+```
+Parses a time duration string (e.g., "10m", "1h", "300s") into integer minutes. Wraps the existing ParseDuration helper to ensure consistency.
+
+---
+#### `private static void ApplyGameFilter(GiveawayProfileConfig config)`
+```csharp
+private static void ApplyGameFilter(GiveawayProfileConfig config)
+```
+Applies game-specific username pattern and entropy settings based on GameFilter config. Currently supports "GW2" (Guild Wars 2) to enforce account name format (Name.1234).
+
+| Parameter | Description |
+| :--- | :--- |
+| **config** | Profile configuration to modify. |
+
+---
+#### `private static bool IsBroadcaster(CPHAdapter adapter)`
+```csharp
+private static bool IsBroadcaster(CPHAdapter adapter)
+```
+Determines if the triggering user is the broadcaster/owner. Checks against Streamer.bot's `broadcastUserId` argument or Role Level 4 (Broadcaster).
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH Adapter. |
+
+**Returns**: True if the user is the broadcaster, otherwise false.
+
+---
+#### `public async Task<bool> HandleProfileCommand(CPHAdapter adapter, string rawInput, string platform)`
+```csharp
+public async Task<bool> HandleProfileCommand(CPHAdapter adapter, string rawInput, string platform)
+```
+Handles profile management commands (!giveaway profile ...). Supports create, delete, clone, listing, and configuration updates.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH Adapter. |
+| **rawInput** | The full command string. |
+| **platform** | The source platform. |
+
+**Returns**: True if the command was handled.
+
+---
+#### `private static string GetWheelApiKey(CPHAdapter adapter)`
+```csharp
+private static string GetWheelApiKey(CPHAdapter adapter)
+```
+Retrieves the WheelOfNames API Key, prioritizing the direct global variable. Returns null if no valid key is found (strict mode).
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH Adapter. |
+
+**Returns**: The API Key string or null.
+
+---
+#### `private async Task CheckForConfigUpdates(CPHAdapter adapter, bool fullSync = true)`
+```csharp
+private async Task CheckForConfigUpdates(CPHAdapter adapter, bool fullSync = true)
+```
+Periodic check for configuration updates from Streamer.bot Global Variables. This allows users to update Triggers via JSON blobs which then sync back to disk.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH Adapter. |
+| **fullSync** | If true, performs expensive checks (Triggers, API Key validation). False for lightweight polling. |
+
+---
+#### `public async Task<bool> ProcessTrigger(CPHAdapter adapter)`
+```csharp
+public async Task<bool> ProcessTrigger(CPHAdapter adapter)
+```
+Processes a trigger event (Chat, Command, etc.) from Streamer.bot. This is the main entry point for all giveaway interactions.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter containing the event arguments. |
+
+**Returns**: True if processed successfully, False otherwise.
+
+---
+#### `private async Task<bool> HandleEntry(CPHAdapter adapter, GiveawayProfileConfig config, GiveawayState state, string profileName, string explicitUserId = null, string explicitUserName = null)`
+```csharp
+private async Task<bool> HandleEntry(CPHAdapter adapter, GiveawayProfileConfig config, GiveawayState state, string profileName, string explicitUserId = null, string explicitUserName = null)
+```
+Handles a user entering the giveaway. Performs validation (spam, filters, cooldowns) and updates the state.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH Adapter. |
+| **config** | Profile configuration. |
+| **state** | Current giveaway state. |
+| **profileName** | Name of the profile. |
+| **explicitUserId** | Optional: User ID injected from external source (bypasses CPH args). |
+| **explicitUserName** | Optional: User Name injected from external source. |
+
+**Returns**: True if the entry was processed (accepted or rejected with reason).
+
+---
+#### `private bool ValidateEntryRequest(CPHAdapter adapter, GiveawayProfileConfig config, GiveawayState state, string profileName, string userId, string userName, string platform)`
+```csharp
+private bool ValidateEntryRequest(CPHAdapter adapter, GiveawayProfileConfig config, GiveawayState state, string profileName, string userId, string userName, string platform)
+```
+Performs all pre-lock validation checks for an entry request. Includes Game Filters, Cooldowns, Rate Limits, Strictness Checks (Follower/Sub), Regex, Entropy, and Account Age.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPHAdapter instance for interacting with Streamer.bot. |
+| **config** | The configuration for the specific giveaway profile. |
+| **state** | The current state of the giveaway for the profile. |
+| **profileName** | The name of the giveaway profile. |
+| **userId** | The ID of the user attempting to enter. |
+| **userName** | The name of the user attempting to enter. |
+| **platform** | The platform from which the entry request originated (e.g., "Twitch"). |
+
+**Returns**: True if the entry request is valid and should proceed to locking/state checks. False if rejected.
+
+---
+#### `private async Task<bool> HandleDraw(CPHAdapter adapter, GiveawayProfileConfig config, GiveawayState state, string profileName, string platform)`
+```csharp
+private async Task<bool> HandleDraw(CPHAdapter adapter, GiveawayProfileConfig config, GiveawayState state, string profileName, string platform)
+```
+Handles drawing a winner for the giveaway. Supports determining winners via local RNG or the WheelOfNames API.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH Adapter. |
+| **config** | Profile configuration. |
+| **state** | Current state. |
+| **profileName** | Profile name. |
+| **platform** | Platform context. |
+
+**Returns**: True if the command was processed.
+
+---
+#### `private async Task<bool> HandleStart(CPHAdapter adapter, GiveawayProfileConfig config, GiveawayState state, string profileName, string platform)`
+```csharp
+private async Task<bool> HandleStart(CPHAdapter adapter, GiveawayProfileConfig config, GiveawayState state, string profileName, string platform)
+```
+Opens the giveaway for new entries. Resets state, starts timers (if configured), and broadcasts the open message.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH Adapter. |
+| **config** | Profile Config. |
+| **state** | Profile State. |
+| **profileName** | Profile Name. |
+| **platform** | Platform context. |
+
+**Returns**: True if processed.
+
+---
+#### `private async Task<bool> HandleEnd(CPHAdapter adapter, GiveawayProfileConfig config, GiveawayState state, string profileName, string platform, bool bypassAuth = false)`
+```csharp
+private async Task<bool> HandleEnd(CPHAdapter adapter, GiveawayProfileConfig config, GiveawayState state, string profileName, string platform, bool bypassAuth = false)
+```
+Closes the giveaway and optionally dumps the final entry list. Stops timers, resets cooldowns, and broadcasts the closed message.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH Adapter. |
+| **config** | Profile Config. |
+| **state** | Profile State. |
+| **profileName** | Profile Name. |
+| **platform** | Platform. |
+| **bypassAuth** | If true, skips broadcaster/mod checks (used for auto-close). |
+
+---
+#### `private static async Task DumpWinnersAsync(CPHAdapter adapter, string profileName, List<string> pool, GiveawayProfileConfig config)`
+```csharp
+private static async Task DumpWinnersAsync(CPHAdapter adapter, string profileName, List<string> pool, GiveawayProfileConfig config)
+```
+Asynchronously dumps the list of winners to a timestamped file. Supports TXT, CSV, and JSON formats based on profile config.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH Adapter used for logging errors. |
+| **profileName** | Name of the profile (used for directory structure). |
+| **pool** | List of winner usernames. |
+| **config** | Profile configuration determining the output format. |
+
+---
+#### `private static async Task DumpEntriesAsync(CPHAdapter adapter, string profileName, GiveawayState state, GiveawayProfileConfig config)`
+```csharp
+private static async Task DumpEntriesAsync(CPHAdapter adapter, string profileName, GiveawayState state, GiveawayProfileConfig config)
+```
+Asynchronously dumps full entry details to a timestamped file. This is typically called when a giveaway ends.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH Adapter. |
+| **profileName** | Name of the profile. |
+| **state** | Current state containing the entries to dump. |
+| **config** | Configuration determining dump format. |
+
+---
+#### `public async Task PerformSystemCheck(CPHAdapter adapter)`
+```csharp
+public async Task PerformSystemCheck(CPHAdapter adapter)
+```
+Performs a comprehensive health check of the bot's environment (Files, Config, Persistence, API). Logs results to the Streamer.bot log and broadcasts them to chat.
+
+---
+#### `private async Task HandleRegexTest(CPHAdapter adapter, string rawInput, string platform)`
+```csharp
+private async Task HandleRegexTest(CPHAdapter adapter, string rawInput, string platform)
+```
+Tests a regex pattern against sample text, showing match results and captured groups. Includes timeout protection to prevent ReDoS (Regular Expression Denial of Service).
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter for messaging |
+| **rawInput** | Full command string |
+| **platform** | Platform to send response to |
+
+---
+#### `private void ProcessPendingDumpsCallback(object state)`
+```csharp
+private void ProcessPendingDumpsCallback(object state)
+```
+Timer callback to check all profiles for pending entry dumps. Processes batches based on configured throttle seconds.
+
+---
+#### `private static async Task FlushPendingDumpsAsync(CPHAdapter adapter, string profileName, GiveawayState state)`
+```csharp
+private static async Task FlushPendingDumpsAsync(CPHAdapter adapter, string profileName, GiveawayState state)
+```
+Asynchronously flushes pending entry dumps to disk in batched writes. Implements error recovery by re-queuing failed entries.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter for logging |
+| **profileName** | Profile name for file organization |
+| **state** | Giveaway state containing pending dumps |
+
+---
+#### `private async Task<bool> HandleDataDeletion(CPHAdapter adapter, string rawInput, string platform)`
+```csharp
+private async Task<bool> HandleDataDeletion(CPHAdapter adapter, string rawInput, string platform)
+```
+Handles GDPR data deletion requests. Removes a user from all active profiles, metrics, and global variables. Also attempts to sanitize historical log files.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH Adapter. |
+| **rawInput** | Command string. |
+| **platform** | Platform context. |
+
+---
+#### `private async Task<bool> HandleStatsCommand(CPHAdapter adapter, string rawInput, string platform)`
+```csharp
+private async Task<bool> HandleStatsCommand(CPHAdapter adapter, string rawInput, string platform)
+```
+Handles the '!giveaway stats' command. Displays global aggregated stats or stats for a specific profile.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH Adapter. |
+| **rawInput** | Command string. |
+| **platform** | Platform context. |
+
+---
+#### `private static bool CheckDataCmd(string s) => s != null && (s.Contains(GiveawayConstants.CmdPattern_GiveawayPrefix + GiveawayConstants.CmdPrefix_Data) || s.Contains(GiveawayConstants.CmdPattern_GaPrefix + GiveawayConstants.CmdPrefix_Data) || s.Contains(GiveawayConstants.CmdPattern_GiveawayPrefix + GiveawayConstants.CmdPrefix_DataShort) || s.Contains(GiveawayConstants.CmdPattern_GaPrefix + GiveawayConstants.CmdPrefix_DataShort))`
+```csharp
+private static bool CheckDataCmd(string s) => s != null && (s.Contains(GiveawayConstants.CmdPattern_GiveawayPrefix + GiveawayConstants.CmdPrefix_Data) || s.Contains(GiveawayConstants.CmdPattern_GaPrefix + GiveawayConstants.CmdPrefix_Data) || s.Contains(GiveawayConstants.CmdPattern_GiveawayPrefix + GiveawayConstants.CmdPrefix_DataShort) || s.Contains(GiveawayConstants.CmdPattern_GaPrefix + GiveawayConstants.CmdPrefix_DataShort))
+```
+Checks if the input string corresponds to a data command (e.g., for GDPR actions).
+
+| Parameter | Description |
+| :--- | :--- |
+| **s** | The input string to check. |
+
+**Returns**: True if the string contains a data command, false otherwise.
+
+---
+
+## TriggerResult
+> Data transfer object holding the results of a trigger identification. Indicates which profile and action should be executed.
+
+### Methods
+
+#### `public void Deconstruct(out string profile, out string action, out string platform, out string details)`
+```csharp
+public void Deconstruct(out string profile, out string action, out string platform, out string details)
+```
+Deconstructs the result into its component parts.
+
+---
+
+## TriggerInspector
+> Routes incoming Streamer.bot triggers (Commands, StreamDeck, Raw Input) to specific giveaway profiles. Returns the profile name and the abstract action (Entry, Draw, etc.) to perform.
+
+### Methods
+
+#### `public static TriggerResult IdentifyTrigger(CPHAdapter adapter, Dictionary<string, GiveawayProfileConfig> profiles)`
+```csharp
+public static TriggerResult IdentifyTrigger(CPHAdapter adapter, Dictionary<string, GiveawayProfileConfig> profiles)
+```
+Analyzes an incoming trigger to determine if it matches any configured profile triggers.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter instance. |
+| **profiles** | The dictionary of configured profiles. |
+
+**Returns**: A TriggerResult indicating the matched profile and action, or empty if no match.
+
+---
+#### `#pragma warning disable IDE0028 // Simplify collection initialization`
+```csharp
+#pragma warning disable IDE0028 // Simplify collection initialization
+```
+Real implementation of IGiveawayCPH that forwards calls to the actual Streamer.bot CPH instance. Uses explicit method resolution to avoid AmbiguousMatchException.
+
+---
+#### `public CPHAdapter(object cph, Dictionary<string, object> args)`
+```csharp
+public CPHAdapter(object cph, Dictionary<string, object> args)
+```
+Initializes a new instance of the <see cref="CPHAdapter"/> class.
+
+| Parameter | Description |
+| :--- | :--- |
+| **cph** | The raw Streamer.bot CPH object. |
+| **args** | The arguments dictionary from the action context. |
+
+---
+#### `public void ShowToastNotification(string title, string message)`
+```csharp
+public void ShowToastNotification(string title, string message)
+```
+Displays a toast notification in Streamer.bot.
+
+| Parameter | Description |
+| :--- | :--- |
+| **title** | Title of the notification. |
+| **message** | Body message of the notification. |
+
+---
+#### `public Dictionary<string, object> Args`
+```csharp
+public Dictionary<string, object> Args
+```
+Gets or sets the arguments dictionary for the current action. Mirrors the CPH.Args dictionary for mockability.
+
+---
+#### `public void ResetTouchedVars() { _touchedGlobalVars.Clear(); }`
+```csharp
+public void ResetTouchedVars() { _touchedGlobalVars.Clear(); }
+```
+Clears the set of "touched" or updated variables for the current cycle.
+
+---
+#### `public IEnumerable<string> GetTouchedVars() { return _touchedGlobalVars; }`
+```csharp
+public IEnumerable<string> GetTouchedVars() { return _touchedGlobalVars; }
+```
+Returns a list of global variables that were updated during the current cycle. Used for pruning orphans.
+
+---
+#### `public static bool IsManagedVariable(string name)`
+```csharp
+public static bool IsManagedVariable(string name)
+```
+Determines if a variable name indicates it is managed by this bot. Supports both new 'Giveaway ' and legacy 'GiveawayBot_' prefixes for backward compatibility and cleanup.
+
+---
+#### `public void TouchGlobalVar(string name) { if (IsManagedVariable(name)) _touchedGlobalVars.Add(name); }`
+```csharp
+public void TouchGlobalVar(string name) { if (IsManagedVariable(name)) _touchedGlobalVars.Add(name); }
+```
+Marks a global variable as "touched" (active) to prevent pruning.
+
+---
+#### `private MethodInfo GetMethod(string name, int paramCount)`
+```csharp
+private MethodInfo GetMethod(string name, int paramCount)
+```
+Helper to find methods safely via reflection, handling overloads.
+
+| Parameter | Description |
+| :--- | :--- |
+| **name** | Method name. |
+| **paramCount** | Number of parameters. |
+
+**Returns**: The MethodInfo if found, otherwise null.
+
+---
+#### `public void DumpMethods()`
+```csharp
+public void DumpMethods()
+```
+Dumps all available methods on the underlying CPH object to the log for debugging purposes.
+
+---
+#### `public void LogInfo(string m) { Logger?.LogInfo(this, "CPH", m); if (GiveawayManager.StaticConfig?.Globals?.LogToStreamerBot ?? true) InvokeSafe("LogInfo", new object[] { m }, 1); }`
+```csharp
+public void LogInfo(string m) { Logger?.LogInfo(this, "CPH", m); if (GiveawayManager.StaticConfig?.Globals?.LogToStreamerBot ?? true) InvokeSafe("LogInfo", new object[] { m }, 1); }
+```
+Logs an informational message to the Streamer.bot log.
+
+---
+#### `public void LogWarn(string m) { Logger?.LogWarn(this, "CPH", m); if (GiveawayManager.StaticConfig?.Globals?.LogToStreamerBot ?? true) InvokeSafe("LogWarn", new object[] { m }, 1); }`
+```csharp
+public void LogWarn(string m) { Logger?.LogWarn(this, "CPH", m); if (GiveawayManager.StaticConfig?.Globals?.LogToStreamerBot ?? true) InvokeSafe("LogWarn", new object[] { m }, 1); }
+```
+Logs a warning message to the Streamer.bot log.
+
+---
+#### `public void LogDebug(string m) { Logger?.LogDebug(this, "CPH", m); if (GiveawayManager.StaticConfig?.Globals?.LogToStreamerBot ?? true) InvokeSafe("LogDebug", new object[] { m }, 1); }`
+```csharp
+public void LogDebug(string m) { Logger?.LogDebug(this, "CPH", m); if (GiveawayManager.StaticConfig?.Globals?.LogToStreamerBot ?? true) InvokeSafe("LogDebug", new object[] { m }, 1); }
+```
+Logs a debug message to the Streamer.bot log.
+
+---
+#### `public void LogError(string m) { Logger?.LogError(this, "CPH", m); if (GiveawayManager.StaticConfig?.Globals?.LogToStreamerBot ?? true) InvokeSafe("LogError", new object[] { m }, 1); }`
+```csharp
+public void LogError(string m) { Logger?.LogError(this, "CPH", m); if (GiveawayManager.StaticConfig?.Globals?.LogToStreamerBot ?? true) InvokeSafe("LogError", new object[] { m }, 1); }
+```
+Logs an error message to the Streamer.bot log.
+
+---
+#### `public void LogVerbose(string m) { Logger?.LogVerbose(this, "CPH", m); if (GiveawayManager.StaticConfig?.Globals?.LogToStreamerBot ?? true) InvokeSafe("LogDebug", new object[] { m }, 1); }`
+```csharp
+public void LogVerbose(string m) { Logger?.LogVerbose(this, "CPH", m); if (GiveawayManager.StaticConfig?.Globals?.LogToStreamerBot ?? true) InvokeSafe("LogDebug", new object[] { m }, 1); }
+```
+Logs a verbose message (mapped to Debug in SB).
+
+---
+#### `public void LogTrace(string m) { Logger?.LogTrace(this, "CPH", m); if (GiveawayManager.StaticConfig?.Globals?.LogToStreamerBot ?? true) InvokeSafe("LogDebug", new object[] { m }, 1); }`
+```csharp
+public void LogTrace(string m) { Logger?.LogTrace(this, "CPH", m); if (GiveawayManager.StaticConfig?.Globals?.LogToStreamerBot ?? true) InvokeSafe("LogDebug", new object[] { m }, 1); }
+```
+Logs a trace message (mapped to Debug in SB).
+
+---
+#### `public void LogFatal(string m) { Logger?.LogFatal(this, "CPH", m); if (GiveawayManager.StaticConfig?.Globals?.LogToStreamerBot ?? true) InvokeSafe("LogError", new object[] { "[FATAL] " + m }, 1); }`
+```csharp
+public void LogFatal(string m) { Logger?.LogFatal(this, "CPH", m); if (GiveawayManager.StaticConfig?.Globals?.LogToStreamerBot ?? true) InvokeSafe("LogError", new object[] { "[FATAL] " + m }, 1); }
+```
+Logs a fatal error message (mapped to Error in SB with prefix).
+
+---
+#### `private object InvokeSafe(string name, object[] args, int paramCount)`
+```csharp
+private object InvokeSafe(string name, object[] args, int paramCount)
+```
+Invokes a method on the underlying CPH object via reflection safely. Handles method resolution and error catching.
+
+| Parameter | Description |
+| :--- | :--- |
+| **name** | Name of the method to invoke. |
+| **args** | Arguments to pass. |
+| **paramCount** | Number of parameters expected (for overload resolution). |
+
+**Returns**: The return value of the method, or null on failure.
+
+---
+#### `public bool TryGetArg<T>(string n, out T v)`
+```csharp
+public bool TryGetArg<T>(string n, out T v)
+```
+Attempts to get an argument value from the action context.
+
+| Parameter | Description |
+| :--- | :--- |
+| **n** | The name of the argument. |
+| **v** | When this method returns, contains the value of the argument, or default(T) if not found. |
+
+**Returns**: True if the argument was found and successfully converted; otherwise, false.
+
+---
+#### `public T GetGlobalVar<T>(string n, bool p = true)`
+```csharp
+public T GetGlobalVar<T>(string n, bool p = true)
+```
+Retrieves the value of a global variable from Streamer.bot.
+
+| Parameter | Description |
+| :--- | :--- |
+| **n** | The name of the variable. |
+| **p** | Whether to persist the variable (default: true). |
+
+**Returns**: The confirmed value of the variable, or default(T) if not found/error.
+
+---
+#### `public void SetGlobalVar(string n, object v, bool p = true)`
+```csharp
+public void SetGlobalVar(string n, object v, bool p = true)
+```
+Sets a global variable value.
+
+| Parameter | Description |
+| :--- | :--- |
+| **n** | The name of the variable. |
+| **v** | The value to set. |
+| **p** | Whether to persist the variable (default: true). |
+
+---
+#### `public List<string> GetGlobalVarNames(bool p = true)`
+```csharp
+public List<string> GetGlobalVarNames(bool p = true)
+```
+Retrieves a list of all current global variable names. Used for identifying orphaned variables that should be deleted.
+
+| Parameter | Description |
+| :--- | :--- |
+| **p** | Whether to check persisted variables (default: true). |
+
+**Returns**: A list of variable names.
+
+---
+#### `public void UnsetGlobalVar(string n, bool p = true) { InvokeSafe("UnsetGlobalVar", new object[] { n, p }, 2); }`
+```csharp
+public void UnsetGlobalVar(string n, bool p = true) { InvokeSafe("UnsetGlobalVar", new object[] { n, p }, 2); }
+```
+Removes a global variable.
+
+| Parameter | Description |
+| :--- | :--- |
+| **n** | The name of the variable to unset. |
+| **p** | Whether it is a persisted variable (default: true). |
+
+---
+#### `public T GetUserVar<T>(string u, string n, bool p = true)`
+```csharp
+public T GetUserVar<T>(string u, string n, bool p = true)
+```
+Retrieves the value of a user-specific variable.
+
+| Parameter | Description |
+| :--- | :--- |
+| **u** | The user ID (or login). |
+| **n** | The variable name. |
+| **p** | Whether to persist (default: true). |
+
+**Returns**: The variable value, or default(T).
+
+---
+#### `public void SetUserVar(string u, string n, object v, bool p = true)`
+```csharp
+public void SetUserVar(string u, string n, object v, bool p = true)
+```
+Sets a user-specific variable value.
+
+| Parameter | Description |
+| :--- | :--- |
+| **u** | The user ID (or login). |
+| **n** | The variable name. |
+| **v** | The value to set. |
+| **p** | Whether to persist (default: true). |
+
+---
+#### `public void SendMessage(string m, bool b = true)`
+```csharp
+public void SendMessage(string m, bool b = true)
+```
+Sends a chat message to the default platform (usually Twitch). Automatically appends the anti-loop token (zero-width space) to prevent determining self-triggering.
+
+| Parameter | Description |
+| :--- | :--- |
+| **m** | The message to send. |
+| **b** | Whether to use the bot account (default: true). |
+
+---
+#### `public void SendYouTubeMessage(string m)`
+```csharp
+public void SendYouTubeMessage(string m)
+```
+Sends a chat message to YouTube. Automatically appends the anti-loop token.
+
+| Parameter | Description |
+| :--- | :--- |
+| **m** | The message to send. |
+
+---
+#### `public void SendKickMessage(string m)`
+```csharp
+public void SendKickMessage(string m)
+```
+Sends a chat message to Kick. Automatically appends the anti-loop token.
+
+| Parameter | Description |
+| :--- | :--- |
+| **m** | The message to send. |
+
+---
+#### `public void TwitchReplyToMessage(string message, string replyId, bool useBot = true, bool fallback = true)`
+```csharp
+public void TwitchReplyToMessage(string message, string replyId, bool useBot = true, bool fallback = true)
+```
+Sends a threaded reply to a specific Twitch chat message.
+
+| Parameter | Description |
+| :--- | :--- |
+| **message** | Message content to send. |
+| **replyId** | Message ID to reply to. |
+| **useBot** | Use bot account (true) or broadcaster account (false). |
+| **fallback** | Fallback to broadcast account if bot is not available. |
+
+---
+#### `public bool IsTwitchLive()`
+```csharp
+public bool IsTwitchLive()
+```
+Checks if the connected Twitch broadcaster account is currently live.
+
+---
+#### `public bool IsYouTubeLive()`
+```csharp
+public bool IsYouTubeLive()
+```
+Checks if the connected YouTube broadcaster account is currently live.
+
+---
+#### `public bool IsKickLive()`
+```csharp
+public bool IsKickLive()
+```
+Checks if the connected Kick broadcaster account is currently live.
+
+---
+#### `public bool TwitchIsUserFollower(string userId) => InvokeSafe("TwitchIsUserFollower", new object[] { userId, true }, 2) as bool? ?? false`
+```csharp
+public bool TwitchIsUserFollower(string userId) => InvokeSafe("TwitchIsUserFollower", new object[] { userId, true }, 2) as bool? ?? false
+```
+Checks if a user is following the channel on Twitch.
+
+| Parameter | Description |
+| :--- | :--- |
+| **userId** | The user ID to check. |
+
+**Returns**: True if following, false otherwise.
+
+---
+#### `public bool TwitchIsUserSubscriber(string userId) => InvokeSafe("TwitchIsUserSubscriber", new object[] { userId, true }, 2) as bool? ?? false`
+```csharp
+public bool TwitchIsUserSubscriber(string userId) => InvokeSafe("TwitchIsUserSubscriber", new object[] { userId, true }, 2) as bool? ?? false
+```
+Checks if a user is subscribed to the channel on Twitch.
+
+| Parameter | Description |
+| :--- | :--- |
+| **userId** | The user ID to check. |
+
+**Returns**: True if subscribed, false otherwise.
+
+---
+#### `public void ObsSetBrowserSource(string s, string o, string u)`
+```csharp
+public void ObsSetBrowserSource(string s, string o, string u)
+```
+Sets the URL of an OBS Browser Source.
+
+| Parameter | Description |
+| :--- | :--- |
+| **s** | The scene name. |
+| **o** | The source name. |
+| **u** | The URL to set. |
+
+---
+#### `public object GetEventType() { return InvokeSafe("GetEventType", Array.Empty<object>(), 0); }`
+```csharp
+public object GetEventType() { return InvokeSafe("GetEventType", Array.Empty<object>(), 0); }
+```
+Retrieves the event type that triggered the current action.
+
+**Returns**: The event type object (platform specific).
+
+---
+#### `public bool RunAction(string actionName, bool runImmediately = true)`
+```csharp
+public bool RunAction(string actionName, bool runImmediately = true)
+```
+Runs a specified Streamer.bot action.
+
+---
+#### `#pragma warning disable IDE0028 // Simplify collection initialization`
+```csharp
+#pragma warning disable IDE0028 // Simplify collection initialization
+```
+Handles loading and saving the JSON configuration file. Supports hot-reloading if the file changes on disk.
+
+---
+#### `public static string GetRunMode(CPHAdapter adapter)`
+```csharp
+public static string GetRunMode(CPHAdapter adapter)
+```
+Determines the current active RunMode (FileSystem, GlobalVar, ReadOnlyVar, Mirror). defaults to "FileSystem" if not set.
+
+---
+#### `private string ReadConfigText(CPHAdapter adapter, bool forceDisk = false)`
+```csharp
+private string ReadConfigText(CPHAdapter adapter, bool forceDisk = false)
+```
+Reads the raw configuration JSON string from the configured storage source.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter for accessing global variables. |
+| **forceDisk** | If true, forces reading from disk regardless of run mode. |
+
+**Returns**: The raw JSON string, or null if not found.
+
+---
+#### `public void InvalidateCache() => _lastLoad = DateTime.MinValue`
+```csharp
+public void InvalidateCache() => _lastLoad = DateTime.MinValue
+```
+Forces the configuration to be reloaded from storage on the next request.
+
+---
+#### `public void WriteConfigText(CPHAdapter adapter, string json)`
+```csharp
+public void WriteConfigText(CPHAdapter adapter, string json)
+```
+Synchronously writes configuration JSON to storage. Maintained for backward compatibility and initial setup.
+
+---
+#### `public async Task WriteConfigTextAsync(CPHAdapter adapter, string json)`
+```csharp
+public async Task WriteConfigTextAsync(CPHAdapter adapter, string json)
+```
+Asynchronously writes configuration JSON to storage (Disk and/or GlobalVar).
+
+---
+#### `private static void EnsureCaseInsensitive(GiveawayBotConfig c)`
+```csharp
+private static void EnsureCaseInsensitive(GiveawayBotConfig c)
+```
+Ensures that the Profiles dictionary in the config object uses case-insensitive keys. Also fixes up the Triggers dictionary within each profile.
+
+| Parameter | Description |
+| :--- | :--- |
+| **c** | The configuration object to fix. |
+
+---
+#### `private static void ValidateConfig(CPHAdapter adapter, GiveawayBotConfig c)`
+```csharp
+private static void ValidateConfig(CPHAdapter adapter, GiveawayBotConfig c)
+```
+Validates configuration values and clamps them to safe ranges. Also removes profiles with invalid names to prevent system errors.
+
+---
+#### `public GiveawayBotConfig GetConfig(CPHAdapter adapter)`
+```csharp
+public GiveawayBotConfig GetConfig(CPHAdapter adapter)
+```
+Retrieves the current configuration object, managing caching and auto-reloading. Performs synchronization between disk and global variables based on RunMode.
+
+---
+#### `public async Task<(bool Success, string Error)> ResetProfileAsync(CPHAdapter adapter, string profileName)`
+```csharp
+public async Task<(bool Success, string Error)> ResetProfileAsync(CPHAdapter adapter, string profileName)
+```
+Resets a specific profile to its default settings.
+
+---
+#### `public async Task<(bool success, string message, string path)> ExportProfileAsync(CPHAdapter adapter, string profileName)`
+```csharp
+public async Task<(bool success, string message, string path)> ExportProfileAsync(CPHAdapter adapter, string profileName)
+```
+Exports a profile configuration to a JSON file.
+
+---
+#### `public async Task<(bool success, string message)> ImportProfileAsync(CPHAdapter adapter, string source, string targetName)`
+```csharp
+public async Task<(bool success, string message)> ImportProfileAsync(CPHAdapter adapter, string source, string targetName)
+```
+Imports a profile from a file or JSON string.
+
+---
+#### `private static void SetStatus(CPHAdapter adapter, string s) => adapter.SetGlobalVar("GiveawayBot_ConfigStatus", s, true)`
+```csharp
+private static void SetStatus(CPHAdapter adapter, string s) => adapter.SetGlobalVar("GiveawayBot_ConfigStatus", s, true)
+```
+Updates the configuration status global variable.
+
+---
+#### `public string ValidateConfig(CPHAdapter adapter)`
+```csharp
+public string ValidateConfig(CPHAdapter adapter)
+```
+Validates the current configuration for semantic errors (e.g., negative values). Returns a formatted validation status string.
+
+---
+#### `private static string HandleValidationError(CPHAdapter adapter, string msg)`
+```csharp
+private static string HandleValidationError(CPHAdapter adapter, string msg)
+```
+Updates the configuration status global variable with an error message.
+
+---
+#### `public void GenerateDefaultConfig(CPHAdapter adapter)`
+```csharp
+public void GenerateDefaultConfig(CPHAdapter adapter)
+```
+Generates a default configuration file if none exists, or migrates an existing one. Keeps user profiles intact during migration.
+
+---
+#### `public async Task<(bool Success, string ErrorMessage)> CreateProfileAsync(CPHAdapter adapter, string name)`
+```csharp
+public async Task<(bool Success, string ErrorMessage)> CreateProfileAsync(CPHAdapter adapter, string name)
+```
+Creates a new profile with default settings asynchronously. Persists changes to disk/global vars immediately.
+
+---
+#### `public async Task<(bool Success, string ErrorMessage, string BackupPath)> DeleteProfileAsync(CPHAdapter adapter, string name)`
+```csharp
+public async Task<(bool Success, string ErrorMessage, string BackupPath)> DeleteProfileAsync(CPHAdapter adapter, string name)
+```
+Deletes a profile and its associated data asynchronously. Creates a comprehensive backup of the profile config and state before deletion.
+
+---
+#### `public async Task<(bool Success, string ErrorMessage)> CloneProfileAsync(CPHAdapter adapter, string sourceProfile, string newProfileName)`
+```csharp
+public async Task<(bool Success, string ErrorMessage)> CloneProfileAsync(CPHAdapter adapter, string sourceProfile, string newProfileName)
+```
+Clones an existing profile to a new profile asynchronously. Copies all settings and triggers but resets runtime state.
+
+---
+#### `public async Task<(bool Success, string ErrorMessage)> UpdateProfileConfigAsync(CPHAdapter adapter, string profileName, string key, string value)`
+```csharp
+public async Task<(bool Success, string ErrorMessage)> UpdateProfileConfigAsync(CPHAdapter adapter, string profileName, string key, string value)
+```
+Updates a specific configuration key for a profile asynchronously. Uses Reflection to support all properties of GiveawayProfileConfig dynamically.
+
+---
+#### `public async Task<(bool Success, string ErrorMessage)> AddProfileTriggerAsync(CPHAdapter adapter, string profileName, string triggerSpec, string action)`
+```csharp
+public async Task<(bool Success, string ErrorMessage)> AddProfileTriggerAsync(CPHAdapter adapter, string profileName, string triggerSpec, string action)
+```
+Adds or updates a trigger for a profile. Valid actions: Entry, Winner, Open, Close.
+
+---
+#### `public async Task<(bool Success, string ErrorMessage)> RemoveProfileTriggerAsync(CPHAdapter adapter, string profileName, string triggerSpec)`
+```csharp
+public async Task<(bool Success, string ErrorMessage)> RemoveProfileTriggerAsync(CPHAdapter adapter, string profileName, string triggerSpec)
+```
+Removes a specific trigger from a profile.
+
+---
+#### `private async Task BackupConfigAsync(CPHAdapter adapter)`
+```csharp
+private async Task BackupConfigAsync(CPHAdapter adapter)
+```
+Creates a ZIP backup of the current configuration file in the 'backups' directory. Retains a configurable number of rolling backups.
+
+---
+#### `public static int LevenshteinDistance(string s, string t)`
+```csharp
+public static int LevenshteinDistance(string s, string t)
+```
+Calculates the Levenshtein edit distance between two strings. Used for fuzzy matching configuration keys to suggest corrections.
+
+---
+#### `private static void RunFuzzyCheck(CPHAdapter adapter, GiveawayBotConfig config)`
+```csharp
+private static void RunFuzzyCheck(CPHAdapter adapter, GiveawayBotConfig config)
+```
+Performs a fuzzy check on the configuration object to detect potential typos in keys. Logs warnings and suggestions to Streamer.bot global variables.
+
+---
+#### `private static void CheckObj(CPHAdapter adapter, object obj, string path)`
+```csharp
+private static void CheckObj(CPHAdapter adapter, object obj, string path)
+```
+Recursively checks an object's properties against its ExtensionData to find potential typos.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter for logging. |
+| **obj** | The object to check. |
+| **path** | Breadcrumb path for logging (e.g., "Profiles['Main']"). |
+
+---
+
+## PersistenceService
+> Persists the active state (entries, active status) of giveaways. Uses Streamer.bot Global Variables for persistence to survive restarts.
+
+### Methods
+
+#### `private static string GetStatePath(string p) =>`
+```csharp
+private static string GetStatePath(string p) =>
+```
+Resolves the absolute file path for a profile's state JSON.
+
+---
+#### `public static void SaveState(CPHAdapter adapter, string p, GiveawayState s, GlobalSettings globals, bool critical = false)`
+```csharp
+public static void SaveState(CPHAdapter adapter, string p, GiveawayState s, GlobalSettings globals, bool critical = false)
+```
+Saves the giveaway state to disk and/or global variables based on persistence mode. Serializes the state object to JSON.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH Adapter for logging and global var access. |
+| **p** | Profile name. |
+| **s** | State object to save. |
+| **globals** | Global settings containing persistence mode. |
+| **critical** | If true, logs TRACE level confirmation of save. |
+
+---
+#### `public static GiveawayState LoadState(CPHAdapter adapter, string p, GlobalSettings globals)`
+```csharp
+public static GiveawayState LoadState(CPHAdapter adapter, string p, GlobalSettings globals)
+```
+Loads the giveaway state from disk or global variables. Prioritizes Global Variables in 'Mirror' mode if available.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH Adapter for logging and global var access. |
+| **p** | Profile name. |
+| **globals** | Global settings containing persistence mode. |
+
+**Returns**: The loaded GiveawayState or null if not found/error.
+
+---
+
+## FileLogger
+> Robust local file logger for auditing and debugging. Writes line-delimited JSON for easy machine parsing.
+
+### Methods
+
+#### `public FileLogger(string basePath = null)`
+```csharp
+public FileLogger(string basePath = null)
+```
+Initializes the file logger with a base path.
+
+| Parameter | Description |
+| :--- | :--- |
+| **basePath** | Base directory for logs. Defaults to 'Giveaway Bot/logs'. |
+
+---
+#### `public void LogInfo(CPHAdapter adapter, string c, string m) => Log(adapter, "INFO", c, m)`
+```csharp
+public void LogInfo(CPHAdapter adapter, string c, string m) => Log(adapter, "INFO", c, m)
+```
+Logs an INFO message.
+
+---
+#### `public void LogWarn(CPHAdapter adapter, string c, string m) => Log(adapter, "WARN", c, m)`
+```csharp
+public void LogWarn(CPHAdapter adapter, string c, string m) => Log(adapter, "WARN", c, m)
+```
+Logs a WARNING message.
+
+---
+#### `public void LogError(CPHAdapter adapter, string c, string m, Exception e = null) => Log(adapter, "ERROR", c, $"{m} {e?.Message}")`
+```csharp
+public void LogError(CPHAdapter adapter, string c, string m, Exception e = null) => Log(adapter, "ERROR", c, $"{m} {e?.Message}")
+```
+Logs an ERROR message with optional exception details.
+
+---
+#### `public void LogDebug(CPHAdapter adapter, string c, string m) => Log(adapter, "DEBUG", c, m)`
+```csharp
+public void LogDebug(CPHAdapter adapter, string c, string m) => Log(adapter, "DEBUG", c, m)
+```
+Logs a DEBUG message.
+
+---
+#### `public void LogTrace(CPHAdapter adapter, string c, string m) => Log(adapter, "TRACE", c, m)`
+```csharp
+public void LogTrace(CPHAdapter adapter, string c, string m) => Log(adapter, "TRACE", c, m)
+```
+Logs a TRACE message.
+
+---
+#### `public void LogVerbose(CPHAdapter adapter, string c, string m) => Log(adapter, "VERBOSE", c, m)`
+```csharp
+public void LogVerbose(CPHAdapter adapter, string c, string m) => Log(adapter, "VERBOSE", c, m)
+```
+Logs a VERBOSE message.
+
+---
+#### `public void LogFatal(CPHAdapter adapter, string c, string m) => Log(adapter, "FATAL", c, m)`
+```csharp
+public void LogFatal(CPHAdapter adapter, string c, string m) => Log(adapter, "FATAL", c, m)
+```
+Logs a FATAL message.
+
+---
+#### `public static void ResetLoggingFlag() => _isLogging = false`
+```csharp
+public static void ResetLoggingFlag() => _isLogging = false
+```
+Resets the logging flag to allow new log entries.
+
+---
+#### `private void PruneLogs(CPHAdapter adapter)`
+```csharp
+private void PruneLogs(CPHAdapter adapter)
+```
+Enforce log retention policies (age and size).
+
+---
+#### `private void CheckForRotation(CPHAdapter adapter, string path)`
+```csharp
+private void CheckForRotation(CPHAdapter adapter, string path)
+```
+Checks if the current log file exceeds the size limit and rotates it if necessary.
+
+---
+#### `private static bool IsLogLevelEnabled(string configured, string current)`
+```csharp
+private static bool IsLogLevelEnabled(string configured, string current)
+```
+Checks if the message level is enabled by the current configuration.
+
+---
+
+## EntryValidator
+> Utility class for validating giveaway entries and detecting suspicious/bot accounts.
+
+### Methods
+
+#### `public static bool ValidateUsername(string username, string pattern)`
+```csharp
+public static bool ValidateUsername(string username, string pattern)
+```
+Validates a username against a regex pattern.
+
+| Parameter | Description |
+| :--- | :--- |
+| **username** | The username to validate |
+| **pattern** | Regex pattern (null/empty returns true) |
+
+**Returns**: True if valid or pattern is disabled, false otherwise
+
+---
+#### `public static bool HasSufficientEntropy(string text, double threshold = 2.5)`
+```csharp
+public static bool HasSufficientEntropy(string text, double threshold = 2.5)
+```
+Checks if a username has sufficient entropy to be considered "real". Uses Shannon entropy to detect keyboard smashing like "asdfgh", "zzzzzz", etc.
+
+| Parameter | Description |
+| :--- | :--- |
+| **text** | The username to check |
+| **threshold** | Entropy threshold (default 2.5) |
+
+**Returns**: True if entropy is sufficient (appears legitimate), false if suspicious
+
+---
+#### `public enum DumpFormat`
+```csharp
+public enum DumpFormat
+```
+Configuration format for exporting/dumping data.
+
+---
+
+## GiveawayBotConfig
+> Root configuration object for the Giveaway Bot. Matches the structure of the 'giveaway_config.json' file. contains global settings and a dictionary of profile-specific configurations.
+
+### Methods
+
+#### `public GiveawayBotConfig()`
+```csharp
+public GiveawayBotConfig()
+```
+Initializes a new instance of the GiveawayBotConfig class with a default "Main" profile.
+
+---
+#### `}`
+```csharp
 }
 ```
+Extension data to capture any extra properties during JSON deserialization. Used for fuzzy matching to detect typos in the config file.
 
 ---
 
-### GlobalSettings
+## GlobalSettings
+> Global application settings affecting all profiles (logging, API keys, platform sync).
 
-System-wide configuration options.
+## GiveawayProfileConfig
+> Configuration for a specific giveaway profile (e.g., "Main", "SubOnly"). Defines triggers, validation rules, rules, and integration settings.
 
-**Properties**:
+### Methods
 
-| Property                      | Type                          | Default    | Description                                  |
-| ----------------------------- | ----------------------------- | ---------- | -------------------------------------------- |
-| `RunMode`                     | `RunMode` (enum)              | `Mirror`   | Configuration persistence mode               |
-| `StatePersistenceMode`        | `StatePersistenceMode` (enum) | `File`     | State file persistence mode                  |
-| `StateSyncIntervalSeconds`    | `int`                         | `30`       | Sync frequency between file and globals      |
-| `LogLevel`                    | `LogLevel` (enum)             | `INFO`     | Minimum log level to write                   |
-| `LogMaxSizeKB`                | `int`                         | `100` (MB) | Maximum log file size before rotation        |
-| `LogRetentionDays`            | `int`                         | `90`       | Days to keep old log files                   |
-| `ImportGlobals`               | `bool`                        | `false`    | Auto-import settings to Streamer.bot globals |
-| `CustomStrings`               | `Dictionary<string, string>`  | `{}`       | Override default bot response messages       |
-| `FallbackPlatform`            | `string`                      | `"twitch"` | Platform to use when offline/unavailable     |
-| `WheelOfNamesApiKey`          | `string`                      | `null`     | API key for Wheel of Names integration       |
-| `ConfigReloadIntervalSeconds` | `int`                         | `5`        | Frequency to check for config updates        |
-| `MinUsernameEntropy`          | `double`                      | `2.5`      | Minimum entropy score for bot detection      |
-| `RegexTimeoutMs`              | `int`                         | `100`      | Max execution time for regex patterns        |
-| `SpamWindowSeconds`           | `int`                         | `60`       | Time window for rate limiting                |
-| `EncryptionSalt`              | `string`                      | `null`     | **Internal**: Salt for portable encryption   |
+#### `public Dictionary<string, string> Triggers { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)`
+```csharp
+public Dictionary<string, string> Triggers { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+```
+Dictionary of event triggers mapped to actions. Key format: "type:value" (e.g., "command:!join"). Value: Action (Enter, Winner, Open, Close).
 
-**Example**:
+---
+#### `public GiveawayProfileConfig()`
+```csharp
+public GiveawayProfileConfig()
+```
+Initializes a new profile with default command triggers.
 
-```json
-{
-  "Globals": {
-    "RunMode": "Mirror",
-    "LogLevel": "DEBUG",
-    "ImportGlobals": true,
-    "CustomStrings": {
-      "entry_accepted": "✅ You're in the giveaway, {user}!",
-      "entry_rejected_duplicate": "{user}, you're already entered!"
-    }
-  }
+---
+
+## BotListenerRule
+> Represents a rule for parsing messages from external bots.
+
+## WheelConfig
+> Configuration settings for the Wheel of Names API v2 integration.
+
+### Methods
+
+#### `}`
+```csharp
 }
 ```
+Extension data to capture extra properties.
 
 ---
 
-### GiveawayProfileConfig
+## GiveawayState
+> Maintains the active runtime state of a giveaway (entries, active status, history). Serialized to disk/global vars for persistence.
 
-Configuration for an individual giveaway profile.
+### Methods
 
-**Properties**:
-
-| Property                            | Type                         | Default         | Description                                  |
-| ----------------------------------- | ---------------------------- | --------------- | -------------------------------------------- |
-| `Triggers`                          | `Dictionary<string, string>` | See below       | Maps trigger patterns to actions             |
-| `MaxEntriesPerMinute`               | `int`                        | `45`            | Rate limit for entries per minute            |
-| `SubLuckMultiplier`                 | `int`                        | `2`             | Bonus tickets for subscribers                |
-| `EnableWheel`                       | `bool`                       | `false`         | Enable Wheel of Names integration            |
-| `EnableObs`                         | `bool`                       | `false`         | Enable OBS source control                    |
-| `ObsScene`                          | `string`                     | `"Giveaway"`    | OBS scene name                               |
-| `ObsSource`                         | `string`                     | `"WheelSource"` | OBS browser source name                      |
-| `ExposeVariables`                   | `bool`                       | `false`         | Sync state to Streamer.bot globals           |
-| `DumpFormat`                        | `DumpFormat` (enum)          | `TXT`           | Format for dump files                        |
-| `DumpEntriesOnEnd`                  | `bool`                       | `true`          | Dump entries when giveaway ends              |
-| `DumpEntriesOnEntry`                | `bool`                       | `false`         | Real-time entry dumping (throttled)          |
-| `DumpEntriesOnEntryThrottleSeconds` | `int`                        | `10`            | Batch frequency for real-time dumps          |
-| `DumpWinnersOnDraw`                 | `bool`                       | `true`          | Dump winner info after selection             |
-| `UsernamePattern`                   | `string`                     | `null`          | Regex validation for usernames               |
-| `MinAccountAgeDays`                 | `int`                        | `180`           | Minimum account age requirement (0=disabled) |
-| `EnableEntropyCheck`                | `bool`                       | `true`          | Detect keyboard-smash usernames              |
-| `AllowedExternalBots`               | `List<string>`               | `[]`            | Bot usernames allowed to trigger actions     |
-| `ExternalListeners`                 | `List<BotListenerRule>`      | `[]`            | Regex rules for external bot parsing         |
-| `ToastNotifications`                | `Dictionary<string, bool>`   | See below       | Toast notification toggles                   |
-| `Messages`                          | `Dictionary<string, string>` | `null`          | Custom overrides for bot messages            |
-| `TimerDuration`                     | `string`                     | `null`          | Auto-close duration (e.g., "10m", "1h")      |
-| `WinChance`                         | `double`                     | `1.0`           | Win probability multiplier                   |
-| `RequireSubscriber`                 | `bool`                       | `false`         | Subscriber-only entries                      |
-| `RedemptionCooldownMinutes`         | `int`                        | `0`             | Cooldown between redemptions (0=disabled)    |
-| `GameFilter`                        | `string`                     | `null`          | Game-specific validation preset (e.g. 'GW2') |
-| `WheelSettings`                     | `WheelConfig`                | `{}`            | Wheel of Names configuration                 |
-
-**Default Triggers**:
-
-```json
-{
-  "command:!enter": "Enter",
-  "command:!draw": "Winner",
-  "command:!start": "Open",
-  "command:!end": "Close"
-}
+#### `public Dictionary<string, Entry> Entries { get; } = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase)`
+```csharp
+public Dictionary<string, Entry> Entries { get; } = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase)
 ```
+Dictionary of user entries, keyed by User ID.
 
-**Default Toast Notifications**:
-
-```json
-{
-  "EntryAccepted": false,
-  "EntryRejected": false,
-  "WinnerSelected": true,
-  "GiveawayOpened": true,
-  "GiveawayClosed": true,
-  "UnauthorizedAccess": true
-}
+---
+#### `public bool IsSpamming(int limit, int windowSeconds = 60)`
+```csharp
+public bool IsSpamming(int limit, int windowSeconds = 60)
 ```
-
-### Message Localization Keys
-
-You can customize the following message keys in the `Messages` dictionary or via
-`GiveawayBot_{Profile}_Msg_{Key}` global variables.
-
-**Entry Messages**:
-
-| `EntryRejected_NotFollower` | Rejected due to `RequireFollower` | - |
-| `EntryRejected_NotSubscriber` | Rejected due to `RequireSubscriber` | - |
-| `EntryRejected_GiveawayClosed` | Rejected because giveaway is closed | - |
-
-**State Messages**:
-
-| Key                        | Description                     | Arguments                 |
-| :------------------------- | :------------------------------ | :------------------------ |
-| `GiveawayOpened`           | Giveaway started                | `{0}`=Profile Name        |
-| `GiveawayOpened_NoProfile` | Giveaway started (no name)      | -                         |
-| `GiveawayClosed`           | Giveaway ended                  | -                         |
-| `GiveawayFull`             | Giveaway reached max entries    | -                         |
-| `TimerUpdated`             | Auto-close timer changed        | `{0}`=Time Remaining      |
-| `WinnerSelected`           | Winner announcement             | `{0}`=Winner Name         |
-| `WinnerDrawn_Log`          | Internal log message for winner | `{0}`=Name, `{1}`=Tickets |
-
-**Error Messages**:
-
-| Key                  | Description                    | Arguments |
-| :------------------- | :----------------------------- | :-------- |
-| `Error_Loop`         | Anti-loop protection triggered | -         |
-| `Error_System`       | Generic system error           | -         |
-| `Error_NoPermission` | User missing permission        | -         |
+Sliding window spam detection: counts entries in the last N seconds (default 60).
 
 ---
-
-### GiveawayState
-
-Runtime state for a giveaway profile. **Auto-managed** - do not edit manually.
-
-**File Location**: `state/{ProfileName}.json`
-
-**Properties**:
-
-| Property            | Type                        | Description                                 |
-| ------------------- | --------------------------- | ------------------------------------------- |
-| `CurrentGiveawayId` | `string`                    | Unique ID for current giveaway session      |
-| `IsActive`          | `bool`                      | Whether giveaway is open for entries        |
-| `AutoCloseTime`     | `DateTime?`                 | Scheduled close time (if timed)             |
-| `Entries`           | `Dictionary<string, Entry>` | All entries indexed by username (lowercase) |
-| `HistoryLog`        | `List<string>`              | Event log for this profile                  |
-| `LastWinnerName`    | `string`                    | Most recent winner's display name           |
-| `LastWinnerUserId`  | `string`                    | Most recent winner's user ID                |
-| `WinnerCount`       | `int`                       | Total winners drawn all-time                |
-| `CumulativeEntries` | `long`                      | Total entries accepted all-time             |
-
-**Persistence**: Determined by `StatePersistenceMode` (File, GlobalVar, or Both).
-
----
-
-## Commands
-
-### Entry Commands
-
-| Command  | Permission | Description               |
-| -------- | ---------- | ------------------------- |
-| `!enter` | Everyone   | Enter the active giveaway |
-
-**Usage**:
-
-```bash
-!enter
+#### `/// <summary>Last time entries were successfully dumped.</summary>`
+```csharp
+/// <summary>Last time entries were successfully dumped.</summary>
 ```
-
-**Triggers**:
-
-- Configured via `Triggers` in profile config
-- Default: `"command:!enter": "Enter"`
+Queue of entries waiting to be dumped to disk.
 
 ---
 
-### Management Commands
+## Entry
+> Represents a single user entry in the giveaway.
 
-| Command  | Permission            | Description               |
-| -------- | --------------------- | ------------------------- |
-| `!start` | Moderator/Broadcaster | Open giveaway for entries |
-| `!end`   | Moderator/Broadcaster | Close giveaway            |
-| `!draw`  | Moderator/Broadcaster | Pick a winner             |
-| `!clear` | Moderator/Broadcaster | Clear all entries         |
+## WheelOfNamesClient
+> Client for the WheelOfNames.com API v2. Used to create custom winner-picking wheels dynamically.
 
-**Usage**:
+### Methods
 
-```bash
-!start
-!end
-!draw
-!clear
+#### `private static HttpClient CreateHttpClient()`
+```csharp
+private static HttpClient CreateHttpClient()
 ```
+Create configured HttpClient with timeout and headers.
 
 ---
-
-### System Commands
-
-#### `!giveaway system test`
-
-**Description**: Comprehensive diagnostic check of bot configuration and environment.
-
-**Permission**: Moderator/Broadcaster
-
-**Checks**:
-
-- File system permissions
-- Configuration validity
-- Trigger setup
-- State file accessibility
-- Log file writeability
-- Wheel API connectivity (if enabled)
-
-**Example Output**:
-
-```text
-=========================================
-GIVEAWAY BOT - SYSTEM TEST
-Version: 1.0.0
-=========================================
-✓ Config loaded successfully
-✓ 2 profiles found: Main, Weekly
-✓ File system access OK
-✓ State files accessible
-✓ Log files writable
-✓ All checks passed!
-=========================================
+#### `public WheelOfNamesClient(HttpMessageHandler handler = null)`
+```csharp
+public WheelOfNamesClient(HttpMessageHandler handler = null)
 ```
+Initializes a new instance of the <see cref="WheelOfNamesClient"/> class.
+
+| Parameter | Description |
+| :--- | :--- |
+| **handler** | Optional HTTP message handler for mocking/testing. |
 
 ---
-
-#### `!giveaway config check`
-
-**Description**: Validates configuration and displays current settings.
-
-**Permission**: Moderator/Broadcaster
-
-**Output**:
-
-- RunMode and persistence settings
-- All profiles with trigger counts
-- Anti-bot settings per profile
-- Variable exposure status
-
----
-
-#### `!giveaway config gen`
-
-**Description**: Generates default configuration file.
-
-**Permission**: Moderator/Broadcaster
-
-**Behavior**:
-
-- Creates `giveaway_config.json` with example profiles
-- Includes inline documentation comments
-- Does NOT overwrite existing file
-
----
-
-### Profile Management Commands
-
-#### `!giveaway profile list`
-
-**Description**: Lists all configured profiles with status.
-
-**Permission**: Everyone
-
-**Output**:
-
-```text
-Available Profiles:
-• Main [OPEN] - 15 entries
-• Weekly [CLOSED] - 0 entries
+#### `private string GetRandomMessage(string rawMsg)`
+```csharp
+private string GetRandomMessage(string rawMsg)
 ```
+Selects a random message variant from a pipe-delimited string.
 
 ---
-
-#### `!giveaway profile create <name>`
-
-**Description**: Creates a new profile with default settings.
-
-**Permission**: Moderator/Broadcaster
-
-**Usage**:
-
-```bash
-!giveaway profile create SubOnly
+#### `public async Task<string> CreateWheel(CPHAdapter adapter, List<string> entries, string apiKey, WheelConfig config, bool validateKey = true)`
+```csharp
+public async Task<string> CreateWheel(CPHAdapter adapter, List<string> entries, string apiKey, WheelConfig config, bool validateKey = true)
 ```
+Creates a new wheel on WheelOfNames.com via the API v2.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter for logging. |
+| **entries** | The list of names/entries to put on the wheel. |
+| **apiKey** | The API key for authentication. |
+| **config** | The wheel configuration (title, description, settings). |
+| **validateKey** | Whether to perform a pre-flight validation of the API key. |
+
+**Returns**: The URL path of the created wheel (e.g., "/abc-123"), or null on failure.
 
 ---
-
-#### `!giveaway profile delete <name>`
-
-**Description**: Removes profile from configuration.
-
-**Permission**: Moderator/Broadcaster
-
-**Warning**: Also deletes state file!
-
-**Usage**:
-
-```bash
-!giveaway profile delete OldProfile
+#### `public async Task<bool?> ValidateApiKey(CPHAdapter adapter, string apiKey)`
+```csharp
+public async Task<bool?> ValidateApiKey(CPHAdapter adapter, string apiKey)
 ```
+Validates a Wheel of Names API key by making a GET request to /api/v2/api-keys. This is a lightweight pre-flight check to verify key validity before creating wheels. Retrieves API key usage statistics: uid, calls count, creation date, last active date.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter for logging |
+| **apiKey** | API key to validate |
+
+**Returns**: True if the key is valid and active, False if invalid/revoked. Null if validation request fails (network issue, API down, etc.)
 
 ---
 
-#### `!giveaway profile config <name>`
+## MultiPlatformMessenger
+> Orchestrates message delivery across multiple streaming platforms based on live status.
 
-**Description**: Displays configuration for specified profile.
+### Methods
 
-**Permission**: Moderator/Broadcaster
-
-**Usage**:
-
-```bash
-!giveaway profile config Main
+#### `public void Register(IEventBus bus)`
+```csharp
+public void Register(IEventBus bus)
 ```
+Registers handlers for giveaway events to trigger notifications.
+
+| Parameter | Description |
+| :--- | :--- |
+| **bus** | The event bus to subscribe to. |
 
 ---
-
-#### `!giveaway profile start <target>`
-
-**Description**: Opens one or more profiles for entries.
-
-**Permission**: Moderator/Broadcaster
-
-**Targets**:
-
-- `<ProfileName>` - Single profile
-- `*` or `all` - All profiles
-- `Profile1,Profile2` - Comma-separated list
-
-**Usage**:
-
-```bash
-!giveaway profile start Main
-!giveaway profile start *
-!giveaway profile start Main,Weekly
+#### `private void OnWinnerSelected(WinnerSelectedEvent evt)`
+```csharp
+private void OnWinnerSelected(WinnerSelectedEvent evt)
 ```
+Handles the WinnerSelected event to broadcast the winner announcement.
+
+| Parameter | Description |
+| :--- | :--- |
+| **evt** | The winner selected event data. |
 
 ---
-
-#### `!giveaway profile end <target>`
-
-**Description**: Closes one or more profiles.
-
-**Permission**: Moderator/Broadcaster
-
-**Usage**: Same as `profile start`
-
----
-
-#### `!giveaway profile export <name>`
-
-**Description**: Exports profile configuration to JSON file.
-
-**Permission**: Moderator/Broadcaster
-
-**Output**: `export/{ProfileName}_config.json`
-
-**Usage**:
-
-```bash
-!giveaway profile export Main
+#### `private void OnWheelReady(WheelReadyEvent evt)`
+```csharp
+private void OnWheelReady(WheelReadyEvent evt)
 ```
+Handles the WheelReady event to broadcast the wheel link.
+
+| Parameter | Description |
+| :--- | :--- |
+| **evt** | The wheel ready event data. |
 
 ---
-
-#### `!giveaway profile import <name>`
-
-**Description**: Imports profile from JSON file.
-
-**Permission**: Moderator/Broadcaster
-
-**Input**: `import/{ProfileName}.json`
-
-**Usage**:
-
-```bash
-!giveaway profile import NewProfile
+#### `private void OnGiveawayStarted(GiveawayStartedEvent evt)`
+```csharp
+private void OnGiveawayStarted(GiveawayStartedEvent evt)
 ```
+Handles the GiveawayStarted event (notifications only, broadcast handled by logic).
 
 ---
-
-### Statistics Commands
-
-#### `!giveaway stats`
-
-**Description**: Shows statistics for active profile.
-
-**Permission**: Everyone
-
-**Output**:
-
-```text
-Main Giveaway Stats:
-• Status: OPEN
-• Entries: 15
-• Total Tickets: 23
-• Winners Drawn: 5
-• Total Entries All-Time: 127
+#### `private void OnGiveawayEnded(GiveawayEndedEvent evt)`
+```csharp
+private void OnGiveawayEnded(GiveawayEndedEvent evt)
 ```
+Handles the GiveawayEnded event (notifications only, broadcast handled by logic).
 
 ---
-
-#### `!giveaway stats global`
-
-**Description**: Shows aggregate statistics across all profiles.
-
-**Permission**: Moderator/Broadcaster
-
-**Output**:
-
-- Total entries across all profiles
-- Total winners drawn
-- Unique users participated
-- Active profiles count
-
----
-
-### Data Management Commands
-
-#### `!giveaway data delete <user>`
-
-**Description**: GDPR-compliant data deletion.
-
-**Permission**: Broadcaster
-
-**Removes**:
-
-- All entries for specified user (all profiles)
-- History log mentions
-- Global metrics
-- User-specific variables
-
-**Usage**:
-
-```bash
-!giveaway data delete BadUser123
+#### `private void OnEntryAccepted(EntryAcceptedEvent evt)`
+```csharp
+private void OnEntryAccepted(EntryAcceptedEvent evt)
 ```
+Handles the EntryAccepted event to send confirmation replies and toast notifications.
 
 ---
-
-## Trigger System
-
-### Trigger Format
-
-Triggers use the format: `"Type:Value": "Action"`
-
-**Syntax**:
-
-```json
-{
-  "Triggers": {
-    "[Type]:[Value]": "[Action]"
-  }
-}
+#### `public void SendBroadcast(CPHAdapter adapter, string message, string sourcePlatform = "Twitch")`
+```csharp
+public void SendBroadcast(CPHAdapter adapter, string message, string sourcePlatform = "Twitch")
 ```
+Sends a message to one or more platforms based on their live status and configuration.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter context. |
+| **message** | The message to broadcast. |
+| **sourcePlatform** | The platform where the event originated (to prioritize reply). |
 
 ---
-
-### Supported Trigger Types
-
-| Type      | Description        | Example                       |
-| --------- | ------------------ | ----------------------------- |
-| `command` | Chat command       | `"command:!enter": "Enter"`   |
-| `sd`      | Stream Deck button | `"sd:BUTTON-UUID": "Winner"`  |
-| `name`    | Hotkey/Timer name  | `"name:DrawKey": "Winner"`    |
-| `id`      | Event ID           | `"id:12345-ABC": "Open"`      |
-| `regex`   | Pattern match      | `"regex:^!j(oin)?$": "Enter"` |
-
----
-
-### Supported Actions
-
-| Action   | Description              |
-| -------- | ------------------------ |
-| `Enter`  | Add user to giveaway     |
-| `Winner` | Pick and announce winner |
-| `Open`   | Enable entries           |
-| `Close`  | Disable entries          |
-| `Clear`  | Remove all entries       |
-
----
-
-### Multi-Trigger Example
-
-```json
-{
-  "Triggers": {
-    "command:!enter": "Enter",
-    "command:!join": "Enter",
-    "sd:ENTER-BUTTON-UUID": "Enter",
-    "name:EnterHotkey": "Enter",
-    "command:!draw": "Winner",
-    "sd:DRAW-BUTTON-UUID": "Winner",
-    "name:DrawHotkey": "Winner",
-    "command:!start": "Open",
-    "command:!open": "Open",
-    "command:!end": "Close",
-    "command:!close": "Close"
-  }
-}
+#### `private static void SendMessageToPlatform(CPHAdapter adapter, string platform, string msg)`
+```csharp
+private static void SendMessageToPlatform(CPHAdapter adapter, string platform, string msg)
 ```
+Sends a message to a specific platform, appending the anti-loop token.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter context. |
+| **platform** | Target platform (Twitch, YouTube, Kick). |
+| **msg** | Message content. |
+
+---
+#### `private void SendReply(CPHAdapter adapter, string msg, string platform, string userName, string messageId = null)`
+```csharp
+private void SendReply(CPHAdapter adapter, string msg, string platform, string userName, string messageId = null)
+```
+Sends a message as a direct reply to a specific user using platform-specific reply features. For Twitch, uses threaded replies when msgId is available.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter context. |
+| **msg** | Message content. |
+| **platform** | Target platform (Twitch, YouTube, Kick). |
+| **userName** | Username to reply to. |
+| **messageId** | Message ID for threaded replies (Twitch msgId). |
 
 ---
 
-## Global Variables
+## ObsController
+> Controls OBS sources (BrowserSource) for displaying the giveaway wheel. Wraps CPH OBS methods.
 
-When `ExposeVariables: true` is set for a profile, the bot creates Streamer.bot global variables.
+### Methods
 
-### Variable Naming Convention
-
-```text
-GiveawayBot_{ProfileName}_{VariableName}
+#### `public ObsController(GiveawayBotConfig config)`
+```csharp
+public ObsController(GiveawayBotConfig config)
 ```
+Initializes a new instance of the <see cref="ObsController"/> class.
 
-### Per-Profile Variables
-
-| Variable                                    | Type      | Description                   | Access  |
-| ------------------------------------------- | --------- | ----------------------------- | ------- |
-| `GiveawayBot_{Profile}_IsActive`            | `boolean` | Giveaway open status          | **R/W** |
-| `GiveawayBot_{Profile}_EntryCount`          | `int`     | Number of unique entries      | Read    |
-| `GiveawayBot_{Profile}_TicketCount`         | `int`     | Total tickets (with sub luck) | Read    |
-| `GiveawayBot_{Profile}_Id`                  | `string`  | Current giveaway session ID   | Read    |
-| `GiveawayBot_{Profile}_WinnerName`          | `string`  | Last winner's display name    | Read    |
-| `GiveawayBot_{Profile}_WinnerCount`         | `int`     | Total winners all-time        | Read    |
-| `GiveawayBot_{Profile}_CumulativeEntries`   | `long`    | Total entries all-time        | Read    |
-| `GiveawayBot_{Profile}_TimerDuration`       | `string`  | Current auto-close setting    | **R/W** |
-| `GiveawayBot_{Profile}_Msg_{Key}`           | `string`  | Custom message override       | **R/W** |
-| `GiveawayBot_{Profile}_MaxEntriesPerMinute` | `int`     | Rate limit override           | **R/W** |
-| `GiveawayBot_{Profile}_RequireSubscriber`   | `bool`    | Subscriber-only toggle        | **R/W** |
-| `GiveawayBot_{Profile}_SubLuckMultiplier`   | `decimal` | Subscriber luck bonus         | **R/W** |
-
-### Configuration Variables
-
-(Editable in Streamer.bot UI)
-
-| Variable Name                           | Default          | Description                                            |
-| :-------------------------------------- | :--------------- | :----------------------------------------------------- |
-| `GiveawayBot_RunMode`                   | `Mirror`         | Config sync mode                                       |
-| `GiveawayBot_LogLevel`                  | `INFO`           | Minimum log severity                                   |
-| `GiveawayBot_LogMaxFileSizeMB`          | `10`             | Max size of a single log file                          |
-| `GiveawayBot_LogSizeCapMB`              | `100`            | Total log directory size cap                           |
-| `GiveawayBot_LogPruneProbability`       | `100`            | 1-in-N chance to prune logs on startup                 |
-| `GiveawayBot_Globals_WheelApiKey`       | _(empty)_        | Wheel API key (Auto-Encrypts if entered as plain text) |
-| `GiveawayBot_Globals_WheelApiKeyStatus` | `Missing`        | Current status of the API Key                          |
-| `GiveawayBot_Globals_EnabledPlatforms`  | `Twitch,YouTube` | Comma-separated list of active platforms               |
-| `GiveawayBot_Globals_SecurityToasts`    | `True`           | Toggle for security-related notifications              |
-| `GiveawayBot_ExposeVariables`           | `Bool`           | Global override for all profiles                       |
-
-### Global Metrics
-
-(Always available, useful for observability and debugging)
-
-| Variable Name                                 | Type    | Description                                |
-| :-------------------------------------------- | :------ | :----------------------------------------- |
-| `GiveawayBot_Metrics_Entries_Total`           | Integer | Lifetime entries accepted                  |
-| `GiveawayBot_Metrics_Entries_Rejected`        | Integer | Spam/bots/regex-mismatches blocked         |
-| `GiveawayBot_Metrics_Winners_Total`           | Integer | Total winners drawn                        |
-| `GiveawayBot_Metrics_Entries_Processed`       | Integer | Total entry commands handled               |
-| `GiveawayBot_Metrics_Entry_Processing_Avg_Ms` | Integer | Avg time to process an entry (performance) |
-| `GiveawayBot_Metrics_File_IO_Errors`          | Integer | Disk write failures (check permissions)    |
-| `GiveawayBot_Metrics_Config_Reloads`          | Integer | Number of times config was reloaded        |
-| `GiveawayBot_Metrics_LoopDetected`            | Integer | Anti-loop protection triggers fired        |
-| `GiveawayBot_Metrics_ApiErrors`               | Integer | Total API failures (Wheel + General)       |
-| `GiveawayBot_Metrics_SystemErrors`            | Integer | Internal exceptions rooted in bot logic    |
-
-**Wheel of Names Metrics**:
-
-| Variable Name                             | Type    | Description                            |
-| :---------------------------------------- | :------ | :------------------------------------- |
-| `GiveawayBot_Metrics_WheelApiCalls`       | Integer | Total calls to Wheel of Names API      |
-| `GiveawayBot_Metrics_WheelApiTotalMs`     | Integer | Total time spent waiting for Wheel API |
-| `GiveawayBot_Metrics_WheelApiAvgMs`       | Integer | Avg latency for Wheel API calls        |
-| `GiveawayBot_Metrics_WheelApiErrors`      | Integer | API failures (5xx, Network)            |
-| `GiveawayBot_Metrics_WheelApiInvalidKeys` | Integer | Auth failures (403)                    |
-| `GiveawayBot_Metrics_WheelApiTimeouts`    | Integer | Requests that took too long            |
-
-### Internal State Variables
-
-(Read-Only, used for debugging and sync)
-
-| Variable Name                              | Description                              |
-| :----------------------------------------- | :--------------------------------------- |
-| `GiveawayBot_Globals_Config`               | Full JSON content of current config      |
-| `GiveawayBot_Globals_Config_LastWriteTime` | Timestamp of last config file write      |
-| `GiveawayBot_Globals_LastConfigErrors`     | Error message if config failed to load   |
-| `GiveawayBot_Globals_BackupCount`          | Number of config backups found           |
-| `GiveawayBot_Globals_Instructions`         | Header instructions from config file     |
-| `GiveawayBot_Globals_TriggerHelp`          | Trigger prefix help text                 |
-| `GiveawayBot_Profile_Config`               | (Per Profile) Full profile configuration |
-| `GiveawayBot_Profile_Config_Triggers`      | (Per Profile) Trigger map only           |
-
-### OBS Integration
-
-**Use in OBS Text Sources**:
-
-```text
-Entries: %GiveawayBot_Main_EntryCount%
-Status: %GiveawayBot_Main_IsActive%
-Last Winner: %GiveawayBot_Main_WinnerName%
+---
+#### `public void Register(IEventBus bus)`
+```csharp
+public void Register(IEventBus bus)
 ```
+Registers a handler for relevant giveaway events (WheelReady).
 
-**Dynamic Visibility** (show/hide based on status):
-
-```text
-%GiveawayBot_Main_IsActive%
+---
+#### `private void OnWheelReady(WheelReadyEvent evt)`
+```csharp
+private void OnWheelReady(WheelReadyEvent evt)
 ```
+Handles the WheelReady event to update the OBS browser source with the new wheel URL.
 
-Set text source visibility based on this boolean variable.
+---
+#### `public void SetBrowserSource(CPHAdapter adapter, string scene, string source, string url)`
+```csharp
+public void SetBrowserSource(CPHAdapter adapter, string scene, string source, string url)
+```
+Updates a Streamer.bot OBS Browser Source with a new URL (e.g., the Wheel of Names link).
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH Adapter for OBS calls. |
+| **scene** | Name of the OBS scene. |
+| **source** | Name of the Browser Source. |
+| **url** | New URL to set. |
 
 ---
 
-## Enums
+## MetricsContainer
+> Container for all bot metrics and statistics. Serialized to JSON for data persistence.
 
-### RunMode
+## IEventBus
+> Event Bus Interface for decoupled communication.
 
-Configuration persistence behavior.
+### Methods
 
-| Value         | Description                                                |
-| ------------- | ---------------------------------------------------------- |
-| `FileSystem`  | Use local JSON file only (fast, local)                     |
-| `GlobalVar`   | Use Streamer.bot global variable only (memory/SB internal) |
-| `ReadOnlyVar` | Load from global variable, forbid writes                   |
-| `Mirror`      | Bidirectional sync between file and global variable        |
+#### `void Subscribe<T>(Action<T> handler) where T : IGiveawayEvent`
+```csharp
+void Subscribe<T>(Action<T> handler) where T : IGiveawayEvent
+```
+Subscribes a handler to a specific event type.
 
-**Recommendation**: Use `Mirror` for redundancy.
+| Parameter | Description |
+| :--- | :--- |
+| **handler** | The action to execute when the event is published. |
+
+---
+#### `void Unsubscribe<T>(Action<T> handler) where T : IGiveawayEvent`
+```csharp
+void Unsubscribe<T>(Action<T> handler) where T : IGiveawayEvent
+```
+Unsubscribes a handler from a specific event type.
+
+| Parameter | Description |
+| :--- | :--- |
+| **handler** | The handler to remove. |
+
+---
+#### `void Publish<T>(T evt) where T : IGiveawayEvent`
+```csharp
+void Publish<T>(T evt) where T : IGiveawayEvent
+```
+Publishes an event to all subscribed handlers.
+
+| Parameter | Description |
+| :--- | :--- |
+| **evt** | The event data. |
 
 ---
 
-### StatePersistenceMode
+## IGiveawayEvent
+> Base interface for all giveaway events.
 
-State file persistence behavior.
+### Methods
 
-| Value       | Description                                     |
-| ----------- | ----------------------------------------------- |
-| `File`      | Save state to JSON file only                    |
-| `GlobalVar` | Save state to Streamer.bot global variable only |
-| `Both`      | Save to both file and global variable           |
+#### `CPHAdapter Adapter { get; }`
+```csharp
+CPHAdapter Adapter { get; }
+```
+The CPH adapter context.
 
-**Recommendation**: Use `Both` for maximum reliability.
+---
+#### `string ProfileName { get; }`
+```csharp
+string ProfileName { get; }
+```
+The name of the giveaway profile.
+
+---
+#### `GiveawayState State { get; }`
+```csharp
+GiveawayState State { get; }
+```
+The current state of the giveaway.
+
+---
+#### `string Source { get; }`
+```csharp
+string Source { get; }
+```
+The source platform or trigger.
 
 ---
 
-### LogLevel
+## GiveawayEventBus
+> Thread-safe Event Bus implementation.
 
-Minimum log severity to write.
+### Methods
 
-| Value     | Description                                  |
-| --------- | -------------------------------------------- |
-| `TRACE`   | Verbose debugging (every entry, every check) |
-| `VERBOSE` | Detailed flow information                    |
-| `DEBUG`   | Development diagnostics                      |
-| `INFO`    | Normal operation events                      |
-| `WARN`    | Warnings and recoverable errors              |
-| `ERROR`   | Errors that need attention                   |
-| `FATAL`   | Critical failures                            |
+#### `public void Subscribe<T>(Action<T> handler) where T : IGiveawayEvent`
+```csharp
+public void Subscribe<T>(Action<T> handler) where T : IGiveawayEvent
+```
+Subscribes a handler to a specific event type.
 
-**Recommendation**: Use `INFO` for production, `DEBUG` for troubleshooting.
+| Parameter | Description |
+| :--- | :--- |
+| **handler** | The action to execute when the event is published. |
+
+---
+#### `public void Unsubscribe<T>(Action<T> handler) where T : IGiveawayEvent`
+```csharp
+public void Unsubscribe<T>(Action<T> handler) where T : IGiveawayEvent
+```
+Unsubscribes a handler from a specific event type.
+
+| Parameter | Description |
+| :--- | :--- |
+| **handler** | The handler to remove. |
+
+---
+#### `public void Publish<T>(T evt) where T : IGiveawayEvent`
+```csharp
+public void Publish<T>(T evt) where T : IGiveawayEvent
+```
+Publishes an event to all subscribed handlers.
+
+| Parameter | Description |
+| :--- | :--- |
+| **evt** | The event data. |
+
+---
+#### `public CPHAdapter Adapter { get; }`
+```csharp
+public CPHAdapter Adapter { get; }
+```
+The CPH adapter context.
+
+---
+#### `public string ProfileName { get; }`
+```csharp
+public string ProfileName { get; }
+```
+The name of the giveaway profile.
+
+---
+#### `public GiveawayState State { get; }`
+```csharp
+public GiveawayState State { get; }
+```
+The current state of the giveaway.
+
+---
+#### `public string Source { get; }`
+```csharp
+public string Source { get; }
+```
+The source platform or trigger.
+
+---
+#### `protected GiveawayEventBase(CPHAdapter adapter, string profileName, GiveawayState state, string source)`
+```csharp
+protected GiveawayEventBase(CPHAdapter adapter, string profileName, GiveawayState state, string source)
+```
+Initializes a new instance of the <see cref="GiveawayEventBase"/> class.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter context. |
+| **profileName** | Name of the giveaway profile. |
+| **state** | Current giveaway state. |
+| **source** | Source platform/trigger. |
 
 ---
 
-### DumpFormat
+## GiveawayStartedEvent
+> Event triggered when a giveaway is started/opened.
 
-Output format for entry/winner dumps.
+### Methods
 
-| Value  | Description                    | Extension |
-| ------ | ------------------------------ | --------- |
-| `TXT`  | Plain text, one entry per line | `.txt`    |
-| `CSV`  | Comma-separated values         | `.csv`    |
-| `JSON` | Structured JSON array          | `.json`   |
-
-**Example Output Locations**:
-
-- Entries: `dump/{ProfileName}_entries_{timestamp}.{ext}`
-- Winners: `dump/{ProfileName}_winners_{timestamp}.{ext}`
+#### `public GiveawayStartedEvent(CPHAdapter adapter, string profileName, GiveawayState state, string source) : base(adapter, profileName, state, source) { }`
+```csharp
+public GiveawayStartedEvent(CPHAdapter adapter, string profileName, GiveawayState state, string source) : base(adapter, profileName, state, source) { }
+```
+Initializes a new instance of the <see cref="GiveawayStartedEvent"/> class.
 
 ---
 
-## Code Examples
+## GiveawayEndedEvent
+> Event triggered when a giveaway is ended/closed.
 
-### Basic Configuration
+### Methods
 
-```json
-{
-  "Profiles": {
-    "Main": {
-      "Triggers": {
-        "command:!enter": "Enter",
-        "command:!draw": "Winner"
-      },
-      "MaxEntriesPerMinute": 100,
-      "SubLuckMultiplier": 2,
-      "ExposeVariables": true,
-      "TimerDuration": "10m",
-      "Messages": {
-        "GiveawayOpened": "🚨 HYPE! A 10-minute giveaway has started!"
-      }
-    }
-  },
-  "Globals": {
-    "RunMode": "Mirror",
-    "LogLevel": "INFO"
-  }
-}
+#### `public GiveawayEndedEvent(CPHAdapter adapter, string profileName, GiveawayState state, string source) : base(adapter, profileName, state, source) { }`
+```csharp
+public GiveawayEndedEvent(CPHAdapter adapter, string profileName, GiveawayState state, string source) : base(adapter, profileName, state, source) { }
 ```
-
-### Multi-Profile Setup
-
-```json
-{
-  "Profiles": {
-    "Daily": {
-      "Triggers": {
-        "command:!daily": "Enter",
-        "command:!dailydraw": "Winner"
-      },
-      "MaxEntriesPerMinute": 60
-    },
-    "Weekly": {
-      "Triggers": {
-        "command:!weekly": "Enter",
-        "command:!weeklydraw": "Winner"
-      },
-      "MaxEntriesPerMinute": 100,
-      "SubLuckMultiplier": 5
-    },
-    "SubOnly": {
-      "Triggers": {
-        "command:!subenter": "Enter"
-      },
-      "RequireSubscriber": true
-    }
-  }
-}
-```
-
-### Anti-Bot Configuration
-
-```json
-{
-  "Profiles": {
-    "Main": {
-      "MinAccountAgeDays": 30,
-      "EnableEntropyCheck": true,
-      "UsernamePattern": "^[A-Za-z0-9_]{3,25}$",
-      "MaxEntriesPerMinute": 60
-    }
-  }
-}
-```
-
-### External Bot Integration
-
-```json
-{
-  "Profiles": {
-    "Main": {
-      "AllowedExternalBots": ["Nightbot", "Moobot"],
-      "ExternalListeners": [
-        {
-          "Pattern": "^(\\w+) entered the giveaway!$",
-          "Action": "Enter",
-          "UsernameGroup": 1
-        }
-      ]
-    }
-  }
-}
-```
-
-### Wheel of Names Integration
-
-```json
-{
-  "Profiles": {
-    "Main": {
-      "EnableWheel": true,
-      "WheelSettings": {
-        "Title": "GIVEAWAY WHEEL",
-        "SpinTime": 10,
-        "DisplayWinnerDuration": 5
-      }
-    }
-  },
-  "Globals": {
-    "WheelOfNamesApiKey": "your-encrypted-key-here"
-  }
-}
-```
+Initializes a new instance of the <see cref="GiveawayEndedEvent"/> class.
 
 ---
 
-## See Also
+## WinnerSelectedEvent
+> Event triggered when a winner is selected.
 
-- [USER_GUIDE.md](User-Guide) - Installation and basic usage
-- [ADVANCED.md](Advanced-Configuration) - Advanced features and customization
-- [DEPLOYMENT.md](Deployment-Guide) - First-time setup walkthrough
-- [FAQ.md](FAQ) - Common questions and troubleshooting
+### Methods
+
+#### `public Entry Winner { get; }`
+```csharp
+public Entry Winner { get; }
+```
+The winning entry.
+
+---
+#### `public WinnerSelectedEvent(CPHAdapter adapter, string profileName, GiveawayState state, Entry winner, string source) : base(adapter, profileName, state, source)`
+```csharp
+public WinnerSelectedEvent(CPHAdapter adapter, string profileName, GiveawayState state, Entry winner, string source) : base(adapter, profileName, state, source)
+```
+Initializes a new instance of the <see cref="WinnerSelectedEvent"/> class.
+
+---
+
+## EntryAcceptedEvent
+> Event triggered when a valid entry is accepted.
+
+### Methods
+
+#### `public Entry Entry { get; }`
+```csharp
+public Entry Entry { get; }
+```
+The accepted entry details.
+
+---
+#### `public string MessageId { get; }`
+```csharp
+public string MessageId { get; }
+```
+Twitch Message ID for threading (optional).
+
+---
+#### `public EntryAcceptedEvent(CPHAdapter adapter, string profileName, GiveawayState state, Entry entry, string source, string messageId = null) : base(adapter, profileName, state, source)`
+```csharp
+public EntryAcceptedEvent(CPHAdapter adapter, string profileName, GiveawayState state, Entry entry, string source, string messageId = null) : base(adapter, profileName, state, source)
+```
+Initializes a new instance of the <see cref="EntryAcceptedEvent"/> class.
+
+---
+
+## WheelReadyEvent
+> Event triggered when a Wheel of Names link is generated and ready.
+
+### Methods
+
+#### `public string Url { get; }`
+```csharp
+public string Url { get; }
+```
+The URL of the generated wheel.
+
+---
+#### `public WheelReadyEvent(CPHAdapter adapter, string profileName, GiveawayState state, string url, string source) : base(adapter, profileName, state, source)`
+```csharp
+public WheelReadyEvent(CPHAdapter adapter, string profileName, GiveawayState state, string url, string source) : base(adapter, profileName, state, source)
+```
+Initializes a new instance of the <see cref="WheelReadyEvent"/> class.
+
+---
+
+## UserMetricSet
+> Container for user-specific metrics.
+
+### Methods
+
+#### `public MetricsService()`
+```csharp
+public MetricsService()
+```
+Initializes a new instance of the MetricsService. Sets the path to the metrics storage file.
+
+---
+#### `public void SaveMetrics(CPHAdapter adapter, MetricsContainer metrics)`
+```csharp
+public void SaveMetrics(CPHAdapter adapter, MetricsContainer metrics)
+```
+Saves metrics data to a JSON file.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter for logging. |
+| **metrics** | The metrics container to save. |
+
+---
+#### `public MetricsContainer LoadMetrics(CPHAdapter adapter)`
+```csharp
+public MetricsContainer LoadMetrics(CPHAdapter adapter)
+```
+Loads metrics data from the JSON file.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | CPH adapter for logging. |
+
+**Returns**: The loaded MetricsContainer, or a new empty one if load fails.
+
+---
+
+## UpdateService
+> Service to check for updates from the official repository. Downloads updates to 'Giveaway Bot/updates/' as text files.
+
+### Methods
+
+#### `public static async Task CheckForUpdatesAsync(CPHAdapter adapter, string currentVersion, bool notifyIfUpToDate = false)`
+```csharp
+public static async Task CheckForUpdatesAsync(CPHAdapter adapter, string currentVersion, bool notifyIfUpToDate = false)
+```
+Checks for updates and downloads them if available.
+
+---
+#### `private static async Task<ReleaseInfo> GetLatestReleaseInfoAsync(CPHAdapter adapter)`
+```csharp
+private static async Task<ReleaseInfo> GetLatestReleaseInfoAsync(CPHAdapter adapter)
+```
+Retrieves the latest release information from GitHub via the API.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter for logging. |
+
+**Returns**: A ReleaseInfo object containing tag name, name, and body; or null if failed.
+
+---
+#### `private static async Task<string> DownloadUpdateAsync(CPHAdapter adapter, string tag)`
+```csharp
+private static async Task<string> DownloadUpdateAsync(CPHAdapter adapter, string tag)
+```
+Downloads the raw C# file for the specified tag from GitHub.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter for logging. |
+| **tag** | The git tag to download (e.g., "v1.0.0"). |
+
+**Returns**: The full path to the downloaded file, or null if failed.
+
+---
+#### `private static bool IsNewer(string remote, string local)`
+```csharp
+private static bool IsNewer(string remote, string local)
+```
+Compares two version strings to determine if the remote version is newer.
+
+| Parameter | Description |
+| :--- | :--- |
+| **remote** | The remote version string. |
+| **local** | The local version string. |
+
+**Returns**: True if remote is newer, otherwise false.
+
+---
+
