@@ -4,7 +4,6 @@
 
 - **[Home](Home)**
 - [[Deployment Guide|Deployment-Guide]]
-- [[User Guide|User-Guide]]
 
 ## Configuration
 
