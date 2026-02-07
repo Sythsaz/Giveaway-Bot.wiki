@@ -1457,9 +1457,9 @@ public async Task<(bool success, string message)> ImportProfileAsync(CPHAdapter 
 Imports a profile from a file or JSON string.
 
 ---
-#### `private static void SetStatus(CPHAdapter adapter, string s) => adapter.SetGlobalVar("Giveaway Global Config Status", s, true)`
+#### `private static void SetStatus(CPHAdapter adapter, string s) => adapter.SetGlobalVar(GiveawayConstants.GlobalConfigStatus, s, true)`
 ```csharp
-private static void SetStatus(CPHAdapter adapter, string s) => adapter.SetGlobalVar("Giveaway Global Config Status", s, true)
+private static void SetStatus(CPHAdapter adapter, string s) => adapter.SetGlobalVar(GiveawayConstants.GlobalConfigStatus, s, true)
 ```
 Updates the configuration status global variable.
 
