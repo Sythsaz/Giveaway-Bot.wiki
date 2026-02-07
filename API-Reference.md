@@ -325,24 +325,18 @@ Executes an external action (like a toast or OBS change) based on a configured e
 | **platform** | Platform of the trigger. |
 
 ---
-#### `private bool IsUsernameRegexInvalid(string username, GiveawayProfileConfig config, CPHAdapter adapter)`
+#### `private bool IsEntryNameInvalid(string userName, string gameNameInput, GiveawayProfileConfig config, CPHAdapter adapter, out string validName)`
 ```csharp
-private bool IsUsernameRegexInvalid(string username, GiveawayProfileConfig config, CPHAdapter adapter)
+private bool IsEntryNameInvalid(string userName, string gameNameInput, GiveawayProfileConfig config, CPHAdapter adapter, out string validName)
 ```
-Validates username against configured regex pattern (if enabled). Returns true if username is INVALID (should be rejected). Includes 100ms timeout protection against ReDoS (Regular Expression Denial of Service) attacks.
+Validates username OR entry input against configured regex pattern. Returns true if INVALID (should be rejected). Supports dual-check: If userName matches, it's valid. If not, checks gameNameInput.
 
-| Parameter | Description |
-| :--- | :--- |
-| **username** | Username to validate |
-| **config** | Profile configuration containing UsernameRegex |
-| **adapter** | CPH adapter for logging |
-
-**Returns**: True if username is INVALID (reject entry), False if valid or validation disabled
+**Returns**: True if INVALID (reject), False if Valid (allow)
 
 ---
-#### `private void IncUserMetric(CPHAdapter adapter, string u, string userName, string n, long d = 1)`
+#### `private void IncUserMetric(CPHAdapter adapter, string userId, string userName, string metricKey, string gameName = null)`
 ```csharp
-private void IncUserMetric(CPHAdapter adapter, string u, string userName, string n, long d = 1)
+private void IncUserMetric(CPHAdapter adapter, string userId, string userName, string metricKey, string gameName = null)
 ```
 Increments a user-specific metric counter, storing it in Streamer.bot's user variables. Also updates the in-memory cached metrics for real-time display.
 
@@ -350,9 +344,6 @@ Increments a user-specific metric counter, storing it in Streamer.bot's user var
 | :--- | :--- |
 | **adapter** | CPH adapter instance. |
 | **u** | The user's ID (e.g., Twitch User ID). |
-| **userName** | The user's display name. |
-| **n** | Metric key suffix (e.g., "EntriesTotal", "WinsTotal"). |
-| **d** | Amount to increment (default: 1). |
 
 ---
 #### `public void SyncAllVariables(CPHAdapter adapter)`
@@ -587,9 +578,9 @@ Closes the giveaway and optionally dumps the final entry list. Stops timers, res
 | **bypassAuth** | If true, skips broadcaster/mod checks (used for auto-close). |
 
 ---
-#### `private static async Task DumpWinnersAsync(CPHAdapter adapter, string profileName, List<string> pool, GiveawayProfileConfig config)`
+#### `private static async Task DumpWinnersAsync(CPHAdapter adapter, string profileName, List<string> pool, GiveawayProfileConfig config, GiveawayState state = null)`
 ```csharp
-private static async Task DumpWinnersAsync(CPHAdapter adapter, string profileName, List<string> pool, GiveawayProfileConfig config)
+private static async Task DumpWinnersAsync(CPHAdapter adapter, string profileName, List<string> pool, GiveawayProfileConfig config, GiveawayState state = null)
 ```
 Asynchronously dumps the list of winners to a timestamped file. Supports TXT, CSV, and JSON formats based on profile config.
 
@@ -599,6 +590,7 @@ Asynchronously dumps the list of winners to a timestamped file. Supports TXT, CS
 | **profileName** | Name of the profile (used for directory structure). |
 | **pool** | List of winner usernames. |
 | **config** | Profile configuration determining the output format. |
+| **state** | Giveaway state to lookup extra entry details (like GameName). |
 
 ---
 #### `private static async Task DumpEntriesAsync(CPHAdapter adapter, string profileName, GiveawayState state, GiveawayProfileConfig config)`
@@ -694,6 +686,13 @@ Checks if the input string corresponds to a data command (e.g., for GDPR actions
 **Returns**: True if the string contains a data command, false otherwise.
 
 ---
+#### ``
+```csharp
+
+```
+Data transfer object holding the results of a trigger identification. Indicates which profile and action should be executed.
+
+---
 
 ## TriggerResult
 > Data transfer object holding the results of a trigger identification. Indicates which profile and action should be executed.
@@ -732,6 +731,13 @@ Analyzes an incoming trigger to determine if it matches any configured profile t
 #pragma warning disable IDE0028 // Simplify collection initialization
 ```
 Real implementation of IGiveawayCPH that forwards calls to the actual Streamer.bot CPH instance. Uses explicit method resolution to avoid AmbiguousMatchException.
+
+---
+#### `private const bool LogReflectionGetGlobalVar = false`
+```csharp
+private const bool LogReflectionGetGlobalVar = false
+```
+Controls whether GetGlobalVar calls are logged to TRACE. Useful to disable for reducing log spam while keeping other reflection logs.
 
 ---
 #### `public CPHAdapter(object cph, Dictionary<string, object> args)`
@@ -1005,6 +1011,18 @@ Sends a chat message to Kick. Automatically appends the anti-loop token.
 | Parameter | Description |
 | :--- | :--- |
 | **m** | The message to send. |
+
+---
+#### `public void DiscordSendMessage(string channelId, string message)`
+```csharp
+public void DiscordSendMessage(string channelId, string message)
+```
+Sends a message to a Discord channel via Streamer.bot integration.
+
+| Parameter | Description |
+| :--- | :--- |
+| **channelId** | The Discord Channel ID. |
+| **message** | The message to send. |
 
 ---
 #### `public void TwitchReplyToMessage(string message, string replyId, bool useBot = true, bool fallback = true)`
@@ -1711,9 +1729,9 @@ Sends a message to a specific platform, appending the anti-loop token.
 | **msg** | Message content. |
 
 ---
-#### `private void SendReply(CPHAdapter adapter, string msg, string platform, string userName, string messageId = null)`
+#### `public void SendReply(CPHAdapter adapter, string msg, string platform, string userName, string messageId = null)`
 ```csharp
-private void SendReply(CPHAdapter adapter, string msg, string platform, string userName, string messageId = null)
+public void SendReply(CPHAdapter adapter, string msg, string platform, string userName, string messageId = null)
 ```
 Sends a message as a direct reply to a specific user using platform-specific reply features. For Twitch, uses threaded replies when msgId is available.
 
@@ -1724,6 +1742,20 @@ Sends a message as a direct reply to a specific user using platform-specific rep
 | **platform** | Target platform (Twitch, YouTube, Kick). |
 | **userName** | Username to reply to. |
 | **messageId** | Message ID for threaded replies (Twitch msgId). |
+
+---
+#### `private void SendDiscordNative(CPHAdapter adapter, string channelId, string message)`
+```csharp
+private void SendDiscordNative(CPHAdapter adapter, string channelId, string message)
+```
+Sends a message to a Discord channel via Streamer.bot native integration.
+
+---
+#### `private void SendDiscordWebhook(CPHAdapter adapter, string webhookUrl, string message)`
+```csharp
+private void SendDiscordWebhook(CPHAdapter adapter, string webhookUrl, string message)
+```
+Sends a message via Discord Webhook.
 
 ---
 

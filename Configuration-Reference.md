@@ -16,6 +16,9 @@
 | **RequireSubscriber** | `bool` | `false` | Require user to be a subscriber to enter. |
 | **MaxEntriesPerMinute** | `int` | `45` | Maximum entries accepted per minute across all users. |
 | **EnableWheel** | `bool` | `false` | Enable Wheel of Names integration. |
+| **DiscordWebhookUrl** | `string` | `null` | Optional: Discord Webhook URL for winner announcements. |
+| **DiscordChannelId** | `string` | `null` | Optional: Streamer.bot Discord Channel ID for native announcements. Note: Requires the bot to be connected to Discord in Streamer.bot settings. |
+| **DiscordMessage** | `string` | `"Congratulations {winner}!"` | Optional: Custom message for Discord announcements. Supports placeholders like {winner}. |
 | **EnableObs** | `bool` | `false` | Enable OBS Browser Source control. |
 | **ObsScene** | `string` | `"Giveaway"` | OBS Scene name for the wheel source. |
 | **ObsSource** | `string` | `"WheelSource"` | OBS Browser Source name to update with wheel URL. |
@@ -26,6 +29,7 @@
 | **DumpEntriesOnEntry** | `bool` | `false` | Write entries to file in real-time (batched). |
 | **DumpEntriesOnEntryThrottleSeconds** | `int` | `10` | Throttle interval for real-time entry dumps. |
 | **DumpWinnersOnDraw** | `bool` | `true` | Dump winner details to file on draw. |
+| **DumpSeparateGameNames** | `bool` | `false` | If true, generates a separate content-only file for winners/entries containing just the GameName (or UserName). Useful for copy-pasting into game clients. |
 | **SubLuckMultiplier** | `decimal` | `2.0m` | Ticket multiplier for subscribers. |
 | **UsernameRegex** | `string` | `null` | Regex pattern to validate usernames. |
 | **MinAccountAgeDays** | `int` | `180` | Minimum account age in days to allow entry. |
