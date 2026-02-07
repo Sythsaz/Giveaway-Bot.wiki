@@ -1,6 +1,6 @@
 # Advanced Topics & Technical Guide
 
-> **Version**: 1.5.0
+> ******Version**: 1.6.0
 >
 > **[← Back to USER_GUIDE](User-Guide) | [FAQ →](FAQ)**
 
@@ -78,7 +78,7 @@ Unlike previous versions that tied keys to your Windows User ID (DPAPI), the **E
 
 ---
 
-## Game Name Support (New in v1.5.3)
+## Game Name Support (New in v1.6.0)
 
 You can allow users to specify which game or item they want when entering. This is useful for "Key Dump" giveaways where you have multiple different keys to give away.
 
@@ -178,7 +178,7 @@ The bot now generates specific files for game names to make distributing keys ea
 - Solution: Close/archive old giveaways regularly
 - Estimate: ~100 bytes per entry → 10,000 entries ≈ 1 MB (negligible)
 
-### Smart Sync Optimization (New in v1.3.0)
+### Smart Sync Optimization (New in v1.6.0)
 
 The bot now uses an intelligent "Diff & Sync" system (`SetGlobalVarIfChanged`). It only sends updates to Streamer.bot
 when variables _actually change_.
