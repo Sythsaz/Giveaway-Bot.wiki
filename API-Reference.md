@@ -35,10 +35,206 @@
 ---
 
 ## IGiveawayCPH
-> Interface wrapper for Streamer.bot's `CPH` object. Allows us to mock the CPH interaction for unit testing outside of Streamer.bot.
+> Interface wrapper for Streamer.bot's `CPH` object. Allows us to mock the CPH interaction for unit testing outside of Streamer.bot. This abstraction is crucial for maintaining testability and decoupling the bot logic from the runtime environment.
 
 ### Methods
 
+#### `void LogInfo(string message)`
+```csharp
+void LogInfo(string message)
+```
+Logs an informational message to the Streamer.bot log.
+
+---
+#### `void LogWarn(string message)`
+```csharp
+void LogWarn(string message)
+```
+Logs a warning message to the Streamer.bot log.
+
+---
+#### `void LogDebug(string message)`
+```csharp
+void LogDebug(string message)
+```
+Logs a debug message to the Streamer.bot log (requires verbose logging).
+
+---
+#### `void LogError(string message)`
+```csharp
+void LogError(string message)
+```
+Logs an error message to the Streamer.bot log.
+
+---
+#### `void LogTrace(string message)`
+```csharp
+void LogTrace(string message)
+```
+Logs a trace message for deep debugging.
+
+---
+#### `void LogVerbose(string message)`
+```csharp
+void LogVerbose(string message)
+```
+Logs a verbose message.
+
+---
+#### `void LogFatal(string message)`
+```csharp
+void LogFatal(string message)
+```
+Logs a fatal error message, typically indicating a crash or critical failure.
+
+---
+#### `bool TryGetArg<T>(string argName, out T value)`
+```csharp
+bool TryGetArg<T>(string argName, out T value)
+```
+Attempts to retrieving an argument from the action's argument dictionary.
+
+| Parameter | Description |
+| :--- | :--- |
+| **argName** | The key name of the argument. |
+| **value** | The output value if found. |
+
+**Returns**: True if found and successfully converted, otherwise false.
+
+---
+#### `T GetGlobalVar<T>(string varName, bool persisted = true)`
+```csharp
+T GetGlobalVar<T>(string varName, bool persisted = true)
+```
+Retrieves a global variable from Streamer.bot's persistent store.
+
+---
+#### `void SetGlobalVar(string varName, object value, bool persisted = true)`
+```csharp
+void SetGlobalVar(string varName, object value, bool persisted = true)
+```
+Sets a global variable in Streamer.bot's persistent store.
+
+---
+#### `T GetUserVar<T>(string userId, string varName, bool persisted = true)`
+```csharp
+T GetUserVar<T>(string userId, string varName, bool persisted = true)
+```
+Retrieves a user-specific variable.
+
+---
+#### `void SetUserVar(string userId, string varName, object value, bool persisted = true)`
+```csharp
+void SetUserVar(string userId, string varName, object value, bool persisted = true)
+```
+Sets a user-specific variable.
+
+---
+#### `List<string> GetGlobalVarNames(bool persisted = true)`
+```csharp
+List<string> GetGlobalVarNames(bool persisted = true)
+```
+Gets a list of all global variable names (used for cleanup).
+
+---
+#### `void UnsetGlobalVar(string varName, bool persisted = true)`
+```csharp
+void UnsetGlobalVar(string varName, bool persisted = true)
+```
+Removes a global variable from the store.
+
+---
+#### `void SendMessage(string message, bool bot = true)`
+```csharp
+void SendMessage(string message, bool bot = true)
+```
+Sends a chat message to the active platform (Twitch/YouTube/Kick).
+
+---
+#### `void SendYouTubeMessage(string message)`
+```csharp
+void SendYouTubeMessage(string message)
+```
+Sends a chat message specifically to YouTube.
+
+---
+#### `void SendKickMessage(string message)`
+```csharp
+void SendKickMessage(string message)
+```
+Sends a chat message specifically to Kick.
+
+---
+#### `void TwitchReplyToMessage(string message, string replyId, bool useBot = true, bool fallback = true)`
+```csharp
+void TwitchReplyToMessage(string message, string replyId, bool useBot = true, bool fallback = true)
+```
+Replies to a specific message on Twitch.
+
+---
+#### `bool IsTwitchLive()`
+```csharp
+bool IsTwitchLive()
+```
+Checks if the Twitch broadcaster is live.
+
+---
+#### `bool IsYouTubeLive()`
+```csharp
+bool IsYouTubeLive()
+```
+Checks if the YouTube broadcaster is live.
+
+---
+#### `bool IsKickLive()`
+```csharp
+bool IsKickLive()
+```
+Checks if the Kick broadcaster is live.
+
+---
+#### `bool TwitchIsUserFollower(string userId)`
+```csharp
+bool TwitchIsUserFollower(string userId)
+```
+Checks if a user is following the channel on Twitch.
+
+---
+#### `bool TwitchIsUserSubscriber(string userId)`
+```csharp
+bool TwitchIsUserSubscriber(string userId)
+```
+Checks if a user is subscribed to the channel on Twitch.
+
+---
+#### `void ObsSetBrowserSource(string scene, string source, string url)`
+```csharp
+void ObsSetBrowserSource(string scene, string source, string url)
+```
+Updates a browser source URL in OBS via Streamer.bot.
+
+---
+#### `void ShowToastNotification(string title, string message)`
+```csharp
+void ShowToastNotification(string title, string message)
+```
+Shows a Windows toast notification via Streamer.bot.
+
+---
+#### `bool RunAction(string actionName, bool runImmediately = true)`
+```csharp
+bool RunAction(string actionName, bool runImmediately = true)
+```
+Executes another Streamer.bot action by name.
+
+---
+#### `object GetEventType()`
+```csharp
+object GetEventType()
+```
+Gets the event trigger type.
+
+---
 #### `public bool Execute()`
 ```csharp
 public bool Execute()
