@@ -332,7 +332,7 @@ characters (`\u200B`).
 
 ## Still Have Questions?
 
-1. **Check Logs**: `.../Giveaway Helper/logs/General/YYYY-MM-DD.log` often has answers
+1. **Check Logs**: `.../Giveaway Bot/logs/General/YYYY-MM-DD.log` often has answers
 2. **Run Diagnostics**: `!giveaway system test` for detailed health check
 3. **Config Validator**: `!giveaway config check` for JSON errors
 4. **GitHub Issues**: Report bugs or request features _(if GitHub repo available)_

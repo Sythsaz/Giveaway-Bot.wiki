@@ -41,7 +41,7 @@ IV  = First 16 bytes of Salt
 **Why Portable?**
 Unlike previous versions that tied keys to your Windows User ID (DPAPI), the **EncryptionSalt** is stored in your `giveaway_config.json`.
 
-- ✅ **Portable**: You can copy your entire `Giveaway Helper` folder to another PC, and it will still work.
+- ✅ **Portable**: You can copy your entire `Giveaway Bot` folder to another PC, and it will still work.
 - ✅ **Secure**: The salt is unique to your installation.
 - ✅ **Resilient**: Survives Windows reinstallations.
 
@@ -73,6 +73,38 @@ Unlike previous versions that tied keys to your Windows User ID (DPAPI), the **E
 2. **Limit API key scope** - use Wheel of Names' read-only keys if possible
 3. **Rotate keys** - change periodically (update variable + re-encrypt)
 4. **Monitor logs** - watch for `[Security]` warnings
+
+5. **Monitor logs** - watch for `[Security]` warnings
+
+---
+
+## Game Name Support (New in v1.5.3)
+
+You can allow users to specify which game or item they want when entering. This is useful for "Key Dump" giveaways where you have multiple different keys to give away.
+
+### Configuration
+
+In your profile config:
+
+```json
+"RequireGameName": false, // If true, users MUST type "!enter <Name>"
+"GameNameRequiredMessage": "Please specify a game! Usage: !enter <Game Name>"
+```
+
+### How it works
+
+1. User types `!enter Elden Ring`
+2. Bot records "Elden Ring" as their `GameName` selection.
+3. When you draw a winner, their selection is shown in:
+   - The winner announcement message
+   - The `dumps/..._Winners_GameNames.txt` file
+
+### Dumps
+
+The bot now generates specific files for game names to make distributing keys easier:
+
+- `dumps/Main/Winners_GameNames.txt`: Contains **only** the Game Names of the winners (in order).
+- `dumps/Main/Entries_GameNames.txt`: Contains **only** the Game Names of all entrants.
 
 ---
 
@@ -176,8 +208,8 @@ simulating chat commands.
 
 To trigger an action, use the **Core -> Global Variables -> Set Global Variable** sub-action in Streamer.bot.
 
-| Goal               | Variable Name                         | Set Value to... | Effect                                                  |
-| :----------------- | :------------------------------------ | :-------------- | :------------------------------------------------------ |
+| Goal               | Variable Name                       | Set Value to... | Effect                                                  |
+| :----------------- | :---------------------------------- | :-------------- | :------------------------------------------------------ |
 | **Start Giveaway** | `Giveaway <Profile> Is Active`      | `True`          | Opens the giveaway (if closed). Triggers `HandleStart`. |
 | **End Giveaway**   | `Giveaway <Profile> Is Active`      | `False`         | Closes the giveaway (if open). Triggers `HandleEnd`.    |
 | **Change Timer**   | `Giveaway <Profile> Timer Duration` | `"5m"`          | Updates auto-close timer and announces new time.        |
@@ -191,7 +223,7 @@ To trigger an action, use the **Core -> Global Variables -> Set Global Variable*
 ## File Structure Reference
 
 ```text
-C:\Users\<You>\Streamer.bot\data\Giveaway Helper\
+C:\Users\<You>\Streamer.bot\data\Giveaway Bot\
 │
 ├── config\
 │   └── giveaway_config.json         # Main configuration
@@ -204,8 +236,10 @@ C:\Users\<You>\Streamer.bot\data\Giveaway Helper\
 ├── dumps\                            # Entry/Winner exports
 │   ├── Main\
 │   │   ├── 20260128_Entries.txt              # Final snapshot (!end)
+│   │   ├── 20260128_Entries_GameNames.txt    # (v1.5.3) Just GameNames/Codes
 │   │   ├── 20260128_Entries_Incremental.txt # Real-time (if enabled)
-│   │   └── 20260128_Winners.txt               # Winner log
+│   │   ├── 20260128_Winners.txt               # Winner log
+│   │   └── 20260128_Winners_GameNames.txt     # (v1.5.3) Just Winner GameNames
 │   └── Weekly\
 │       └── ...
 │
@@ -246,42 +280,42 @@ C:\Users\<You>\Streamer.bot\data\Giveaway Helper\
 
 | Variable Name                               | Type     | Update Frequency           | Example               |
 | ------------------------------------------- | -------- | -------------------------- | --------------------- |
-| `Giveaway <Profile> Is Active`            | Boolean  | Immediate (on start/end)   | `true`                |
-| `Giveaway <Profile> Entry Count`          | Integer  | Per entry (+1)             | `47`                  |
-| `Giveaway <Profile> Ticket Count`         | Integer  | Per entry (incl. sub luck) | `68`                  |
-| `Giveaway <Profile> Winner Name`          | String   | On draw                    | `CoolViewer123`       |
-| `Giveaway <Profile> Winner User Id`        | String   | On draw                    | `987654321`           |
-| `Giveaway <Profile> Last Entry`           | String   | Per entry                  | `NewUser456`          |
-| `Giveaway <Profile> Draw Time`            | DateTime | On draw                    | `2026-01-28 14:30:00` |
-| `Giveaway <Profile> Winner Count`         | Integer  | Per Draw                   | `3`                   |
-| `Giveaway <Profile> Cumulative Entries`   | Integer  | Per entry                  | `150`                 |
-| `Giveaway <Profile> Sub Entry Count`       | Integer  | Per entry                  | `12`                  |
-| `Giveaway <Profile> Timer Duration`       | String   | On config change           | `10m`                 |
-| `Giveaway <Profile> Msg <Key>`           | String   | On config change           | `Winner is {0}!`      |
+| `Giveaway <Profile> Is Active`              | Boolean  | Immediate (on start/end)   | `true`                |
+| `Giveaway <Profile> Entry Count`            | Integer  | Per entry (+1)             | `47`                  |
+| `Giveaway <Profile> Ticket Count`           | Integer  | Per entry (incl. sub luck) | `68`                  |
+| `Giveaway <Profile> Winner Name`            | String   | On draw                    | `CoolViewer123`       |
+| `Giveaway <Profile> Winner User Id`         | String   | On draw                    | `987654321`           |
+| `Giveaway <Profile> Last Entry`             | String   | Per entry                  | `NewUser456`          |
+| `Giveaway <Profile> Draw Time`              | DateTime | On draw                    | `2026-01-28 14:30:00` |
+| `Giveaway <Profile> Winner Count`           | Integer  | Per Draw                   | `3`                   |
+| `Giveaway <Profile> Cumulative Entries`     | Integer  | Per entry                  | `150`                 |
+| `Giveaway <Profile> Sub Entry Count`        | Integer  | Per entry                  | `12`                  |
+| `Giveaway <Profile> Timer Duration`         | String   | On config change           | `10m`                 |
+| `Giveaway <Profile> Msg <Key>`              | String   | On config change           | `Winner is {0}!`      |
 | `Giveaway <Profile> Max Entries Per Minute` | Integer  | On config change           | `100`                 |
-| `Giveaway <Profile> Require Subscriber`   | Boolean  | On config change           | `true`                |
-| `Giveaway <Profile> Sub Luck Multiplier`   | Decimal  | On config change           | `1.5`                 |
+| `Giveaway <Profile> Require Subscriber`     | Boolean  | On config change           | `true`                |
+| `Giveaway <Profile> Sub Luck Multiplier`    | Decimal  | On config change           | `1.5`                 |
 
 ### Configuration Variables
 
 | Variable Name                           | Default          | Description                                            |
 | :-------------------------------------- | :--------------- | :----------------------------------------------------- |
-| `Giveaway Global Run Mode`                   | `Mirror`         | Config sync mode                                       |
-| `Giveaway Global Log Level`                  | `INFO`           | Minimum log severity                                   |
-| `Giveaway Global Log Max File Size MB`          | `10`             | Max size of a single log file                          |
-| `Giveaway Global Log Size Cap MB`              | `100`            | Total log directory size cap                           |
-| `Giveaway Global Log Prune Probability`       | `100`            | 1-in-N chance to prune logs on startup                 |
-| `Giveaway Global Wheel Api Key`       | _(empty)_        | Wheel API key (Auto-Encrypts if entered as plain text) |
-| `Giveaway Global Wheel Api Key Status` | `Missing`        | Current status of the API Key                          |
-| `Giveaway Global Enabled Platforms`  | `Twitch,YouTube` | Comma-separated list of active platforms               |
-| `Giveaway Global Security Toasts`    | `True`           | Toggle for security-related notifications              |
+| `Giveaway Global Run Mode`              | `Mirror`         | Config sync mode                                       |
+| `Giveaway Global Log Level`             | `INFO`           | Minimum log severity                                   |
+| `Giveaway Global Log Max File Size MB`  | `10`             | Max size of a single log file                          |
+| `Giveaway Global Log Size Cap MB`       | `100`            | Total log directory size cap                           |
+| `Giveaway Global Log Prune Probability` | `100`            | 1-in-N chance to prune logs on startup                 |
+| `Giveaway Global Wheel Api Key`         | _(empty)_        | Wheel API key (Auto-Encrypts if entered as plain text) |
+| `Giveaway Global Wheel Api Key Status`  | `Missing`        | Current status of the API Key                          |
+| `Giveaway Global Enabled Platforms`     | `Twitch,YouTube` | Comma-separated list of active platforms               |
+| `Giveaway Global Security Toasts`       | `True`           | Toggle for security-related notifications              |
 
 ### Global Metrics
 
 (Always available, useful for observability and debugging)
 
-| Variable Name                                 | Type    | Description                                |
-| :-------------------------------------------- | :------ | :----------------------------------------- |
+| Variable Name                                     | Type    | Description                                |
+| :------------------------------------------------ | :------ | :----------------------------------------- |
 | `Giveaway Global Metrics Entries Total`           | Integer | Lifetime entries accepted                  |
 | `Giveaway Global Metrics Entries Rejected`        | Integer | Spam/bots/regex-mismatches blocked         |
 | `Giveaway Global Metrics Winners Total`           | Integer | Total winners drawn                        |
@@ -289,33 +323,33 @@ C:\Users\<You>\Streamer.bot\data\Giveaway Helper\
 | `Giveaway Global Metrics Entry Processing Avg Ms` | Integer | Avg time to process an entry (performance) |
 | `Giveaway Global Metrics File IO Errors`          | Integer | Disk write failures (check permissions)    |
 | `Giveaway Global Metrics Config Reloads`          | Integer | Number of times config was reloaded        |
-| `Giveaway Global Metrics Loop Detected`            | Integer | Anti-loop protection triggers fired        |
-| `Giveaway Global Metrics Api Errors`               | Integer | Total API failures (Wheel + General)       |
-| `Giveaway Global Metrics System Errors`            | Integer | Internal exceptions rooted in bot logic    |
+| `Giveaway Global Metrics Loop Detected`           | Integer | Anti-loop protection triggers fired        |
+| `Giveaway Global Metrics Api Errors`              | Integer | Total API failures (Wheel + General)       |
+| `Giveaway Global Metrics System Errors`           | Integer | Internal exceptions rooted in bot logic    |
 
 **Wheel of Names Metrics**:
 
-| Variable Name                             | Type    | Description                            |
-| :---------------------------------------- | :------ | :------------------------------------- |
-| `Giveaway Global Metrics Wheel Api Calls`       | Integer | Total calls to Wheel of Names API      |
+| Variable Name                                    | Type    | Description                            |
+| :----------------------------------------------- | :------ | :------------------------------------- |
+| `Giveaway Global Metrics Wheel Api Calls`        | Integer | Total calls to Wheel of Names API      |
 | `Giveaway Global Metrics Wheel Api Total Ms`     | Integer | Total time spent waiting for Wheel API |
 | `Giveaway Global Metrics Wheel Api Avg Ms`       | Integer | Avg latency for Wheel API calls        |
-| `Giveaway Global Metrics Wheel Api Errors`      | Integer | API failures (5xx, Network)            |
+| `Giveaway Global Metrics Wheel Api Errors`       | Integer | API failures (5xx, Network)            |
 | `Giveaway Global Metrics Wheel Api Invalid Keys` | Integer | Auth failures (403)                    |
-| `Giveaway Global Metrics Wheel Api Timeouts`    | Integer | Requests that took too long            |
+| `Giveaway Global Metrics Wheel Api Timeouts`     | Integer | Requests that took too long            |
 
 ### Internal State Variables
 
 (Read-Only, used for debugging and sync)
 
-| Variable Name                              | Description                            |
-| :----------------------------------------- | :------------------------------------- |
-| `Giveaway Global Config`               | Full JSON content of current config    |
+| Variable Name                            | Description                            |
+| :--------------------------------------- | :------------------------------------- |
+| `Giveaway Global Config`                 | Full JSON content of current config    |
 | `Giveaway Global Config Last Write Time` | Timestamp of last config file write    |
 | `Giveaway Global Last Config Errors`     | Error message if config failed to load |
-| `Giveaway Global Backup Count`          | Number of config backups found         |
-| `Giveaway Global Instructions`         | Header instructions from config file   |
-| `Giveaway Global Trigger Help`          | Trigger prefix help text               |
+| `Giveaway Global Backup Count`           | Number of config backups found         |
+| `Giveaway Global Instructions`           | Header instructions from config file   |
+| `Giveaway Global Trigger Help`           | Trigger prefix help text               |
 
 **OBS Usage Example:**
 
@@ -481,7 +515,7 @@ Create HTML file in OBS Browser Source:
 **Backup command (PowerShell):**
 
 ```powershell
-$source = "$env:APPDATA\Streamer.bot\data\Giveaway Helper"
+$source = "$env:APPDATA\Streamer.bot\data\Giveaway Bot"
 $dest = "C:\Backups\GiveawayBot_$(Get-Date -Format 'yyyyMMdd').zip"
 Compress-Archive -Path $source -DestinationPath $dest
 ```
@@ -516,7 +550,7 @@ Create Windows Task Scheduler job:
 **Action:** PowerShell script:
 
 ```powershell
-$source = "$env:APPDATA\Streamer.bot\data\Giveaway Helper\config"
+$source = "$env:APPDATA\Streamer.bot\data\Giveaway Bot\config"
 $dest = "C:\Backups\GiveawayConfig_$(Get-Date -Format 'yyyyMMdd').json"
 Copy-Item "$source\giveaway_config.json" -Destination $dest
 
