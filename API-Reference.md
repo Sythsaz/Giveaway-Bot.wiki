@@ -373,9 +373,9 @@ Sets up the manager dependencies and loads initial state.
 | **adapter** | The CPH adapter for Streamer.bot interaction. |
 
 ---
-#### `private void MigrateSecurity(CPHAdapter adapter)`
+#### `// TODO: Remove in v2.0 (Legacy Migration)`
 ```csharp
-private void MigrateSecurity(CPHAdapter adapter)
+// TODO: Remove in v2.0 (Legacy Migration)
 ```
 Migrates legacy security settings to the current standard. Generates a portable EncryptionSalt if one does not exist. Re-encrypts existing API keys using the new salt if necessary.
 
@@ -384,15 +384,11 @@ Migrates legacy security settings to the current standard. Generates a portable 
 | **adapter** | CPH Adapter for logging and variable access. |
 
 ---
-#### `private void AutoEncryptApiKey(CPHAdapter adapter)`
+#### `// TODO: Remove in v2.0 (Legacy Migration)`
 ```csharp
-private void AutoEncryptApiKey(CPHAdapter adapter)
+// TODO: Remove in v2.0 (Legacy Migration)
 ```
 Automatically encrypts or upgrades API keys to AES-256-CBC encryption. Supports backward-compatible auto-conversion from legacy OBF (Base64) format. Warns users if legacy DPAPI keys are detected (non-portable).
-
-| Parameter | Description |
-| :--- | :--- |
-| **adapter** | CPH Adapter for user notification. |
 
 ---
 #### `public static string EncryptSecret(string plainText)`
@@ -408,9 +404,23 @@ Encrypts a secret using AES-256-CBC. Uses EncryptionSalt from GlobalConfig if av
 **Returns**: The encrypted string prefixed with "AES:", or null if input is empty.
 
 ---
-#### `public static string DecryptSecret(string secret)`
+#### `private static string EncryptWithSeed(string plainText, string seed)`
 ```csharp
-public static string DecryptSecret(string secret)
+private static string EncryptWithSeed(string plainText, string seed)
+```
+Encrypts a string using AES-256-CBC with a specific seed.
+
+| Parameter | Description |
+| :--- | :--- |
+| **plainText** | The text to encrypt. |
+| **seed** | The seed string to derive the key/IV from. |
+
+**Returns**: The encrypted string in base64 format prefixed with "AES:", or null on failure.
+
+---
+#### `// TODO: Remove in v2.0 (Legacy Migration)`
+```csharp
+// TODO: Remove in v2.0 (Legacy Migration)
 ```
 Decrypts AES-256-CBC encrypted secret. Tries configured EncryptionSalt first, then falls back to legacy MachineName. Auto-converts legacy OBF: format (Base64) to plaintext.
 
@@ -490,9 +500,9 @@ private async Task<bool> HandleBotMessage(CPHAdapter adapter)
 Checks if the message is from an allowed external bot and triggers actions if it matches a pattern. Returns TRUE if an action was taken (handled), FALSE otherwise.
 
 ---
-#### `private static List<string> ResolveBotList(CPHAdapter adapter, List<string> allowedBots)`
+#### `// TODO: Remove in v2.0 (Legacy Migration)`
 ```csharp
-private static List<string> ResolveBotList(CPHAdapter adapter, List<string> allowedBots)
+// TODO: Remove in v2.0 (Legacy Migration)
 ```
 Resolves the AllowedExternalBots list from multiple possible sources. Priority: File Path -> Streamer.bot Variable -> Inline List
 
@@ -527,6 +537,14 @@ private bool IsEntryNameInvalid(string userName, string gameNameInput, GiveawayP
 ```
 Validates username OR entry input against configured regex pattern. Returns true if INVALID (should be rejected). Supports dual-check: If userName matches, it's valid. If not, checks gameNameInput.
 
+| Parameter | Description |
+| :--- | :--- |
+| **userName** | The username to check. |
+| **gameNameInput** | Optional game name input to check if username fails. |
+| **config** | The profile configuration containing the regex pattern. |
+| **adapter** | The CPH adapter context. |
+| **validName** | Output parameter for the valid name found (if any). |
+
 **Returns**: True if INVALID (reject), False if Valid (allow)
 
 ---
@@ -539,7 +557,10 @@ Increments a user-specific metric counter, storing it in Streamer.bot's user var
 | Parameter | Description |
 | :--- | :--- |
 | **adapter** | CPH adapter instance. |
-| **u** | The user's ID (e.g., Twitch User ID). |
+| **userId** | The user's ID (e.g., Twitch User ID). |
+| **userName** | The user's display name. |
+| **metricKey** | The metric key to increment. |
+| **gameName** | Optional game name to update. |
 
 ---
 #### `public void SyncAllVariables(CPHAdapter adapter)`
@@ -548,6 +569,10 @@ public void SyncAllVariables(CPHAdapter adapter)
 ```
 Synchronizes Streamer.bot variables for ALL profiles and global settings. Useful after initialization or configuration changes. Strategy: 1. Reset 'touched' variables tracker. 2. Sync Global Settings (RunMode, API Keys, etc.). 3. Sync Profile Variables (Triggers, Configs, Live Stats). 4. Prune any variables that were NOT touched (Orphan cleanup).
 
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+
 ---
 #### `private static void PruneUnusedVariables(CPHAdapter adapter)`
 ```csharp
@@ -555,12 +580,20 @@ private static void PruneUnusedVariables(CPHAdapter adapter)
 ```
 Identifies and removes Streamer.bot global variables starting with 'GiveawayBot_' that were not updated (touched) during the most recent synchronization.
 
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+
 ---
 #### `public void SyncGlobalVars(CPHAdapter adapter)`
 ```csharp
 public void SyncGlobalVars(CPHAdapter adapter)
 ```
 Exposes global management variables to Streamer.bot for visibility. Aggregates metrics from all profiles for a comprehensive sync. Optimized to avoid redundant log spam.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
 
 ---
 #### `private void UpdateMetric(CPHAdapter adapter, string name, long value)`
@@ -582,12 +615,24 @@ public void SaveDirtyMetrics(CPHAdapter adapter)
 ```
 Persists the current in-memory metrics to storage (file/GlobalVar).
 
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+
 ---
 #### `private void SyncProfileVariables(CPHAdapter adapter, string profileName, GiveawayProfileConfig config, GiveawayState state, GlobalSettings globals)`
 ```csharp
 private void SyncProfileVariables(CPHAdapter adapter, string profileName, GiveawayProfileConfig config, GiveawayState state, GlobalSettings globals)
 ```
 Synchronizes profile-specific variables to Streamer.bot global variables. Handles 'ExposeVariables' logic to selectively show/hide runtime data. Optimized to avoid redundant log spam.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **profileName** | The name of the profile to sync. |
+| **config** | The profile configuration. |
+| **state** | The current runtime state of the profile. |
+| **globals** | The global settings. |
 
 ---
 #### `private static bool? ParseBoolVariant(string input)`
@@ -608,6 +653,12 @@ Robustly parses a boolean value from various string representations (true, on, 1
 private static int ParseDurationMinutes(string input)
 ```
 Parses a time duration string (e.g., "10m", "1h", "300s") into integer minutes. Wraps the existing ParseDuration helper to ensure consistency.
+
+| Parameter | Description |
+| :--- | :--- |
+| **input** | The time duration string to parse. |
+
+**Returns**: The duration in minutes, or 0 if parsing fails.
 
 ---
 #### `private static void ApplyGameFilter(GiveawayProfileConfig config)`
@@ -662,9 +713,9 @@ Retrieves the WheelOfNames API Key, prioritizing the direct global variable. Ret
 **Returns**: The API Key string or null.
 
 ---
-#### `private async Task CheckForConfigUpdates(CPHAdapter adapter, bool fullSync = true)`
+#### `// Checks global variables for changes and updates internal config if needed.`
 ```csharp
-private async Task CheckForConfigUpdates(CPHAdapter adapter, bool fullSync = true)
+// Checks global variables for changes and updates internal config if needed.
 ```
 Periodic check for configuration updates from Streamer.bot Global Variables. This allows users to update Triggers via JSON blobs which then sync back to disk.
 
@@ -687,9 +738,9 @@ Processes a trigger event (Chat, Command, etc.) from Streamer.bot. This is the m
 **Returns**: True if processed successfully, False otherwise.
 
 ---
-#### `private async Task<bool> HandleEntry(CPHAdapter adapter, GiveawayProfileConfig config, GiveawayState state, string profileName, string explicitUserId = null, string explicitUserName = null)`
+#### ``
 ```csharp
-private async Task<bool> HandleEntry(CPHAdapter adapter, GiveawayProfileConfig config, GiveawayState state, string profileName, string explicitUserId = null, string explicitUserName = null)
+
 ```
 Handles a user entering the giveaway. Performs validation (spam, filters, cooldowns) and updates the state.
 
@@ -741,9 +792,9 @@ Handles drawing a winner for the giveaway. Supports determining winners via loca
 **Returns**: True if the command was processed.
 
 ---
-#### `private async Task<bool> HandleStart(CPHAdapter adapter, GiveawayProfileConfig config, GiveawayState state, string profileName, string platform)`
+#### ``
 ```csharp
-private async Task<bool> HandleStart(CPHAdapter adapter, GiveawayProfileConfig config, GiveawayState state, string profileName, string platform)
+
 ```
 Opens the giveaway for new entries. Resets state, starts timers (if configured), and broadcasts the open message.
 
@@ -758,9 +809,9 @@ Opens the giveaway for new entries. Resets state, starts timers (if configured),
 **Returns**: True if processed.
 
 ---
-#### `private async Task<bool> HandleEnd(CPHAdapter adapter, GiveawayProfileConfig config, GiveawayState state, string profileName, string platform, bool bypassAuth = false)`
+#### ``
 ```csharp
-private async Task<bool> HandleEnd(CPHAdapter adapter, GiveawayProfileConfig config, GiveawayState state, string profileName, string platform, bool bypassAuth = false)
+
 ```
 Closes the giveaway and optionally dumps the final entry list. Stops timers, resets cooldowns, and broadcasts the closed message.
 
@@ -882,13 +933,6 @@ Checks if the input string corresponds to a data command (e.g., for GDPR actions
 **Returns**: True if the string contains a data command, false otherwise.
 
 ---
-#### ``
-```csharp
-
-```
-Data transfer object holding the results of a trigger identification. Indicates which profile and action should be executed.
-
----
 
 ## TriggerResult
 > Data transfer object holding the results of a trigger identification. Indicates which profile and action should be executed.
@@ -934,6 +978,13 @@ Real implementation of IGiveawayCPH that forwards calls to the actual Streamer.b
 private const bool LogReflectionGetGlobalVar = false
 ```
 Controls whether GetGlobalVar calls are logged to TRACE. Useful to disable for reducing log spam while keeping other reflection logs.
+
+---
+#### `private readonly HashSet<string> _touchedGlobalVars = new HashSet<string>(StringComparer.OrdinalIgnoreCase)`
+```csharp
+private readonly HashSet<string> _touchedGlobalVars = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+```
+Tracks which global variables have been accessed/modified to optimize updates.
 
 ---
 #### `public CPHAdapter(object cph, Dictionary<string, object> args)`
@@ -1426,12 +1477,23 @@ private static string HandleValidationError(CPHAdapter adapter, string msg)
 ```
 Updates the configuration status global variable with an error message.
 
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **msg** | The error message to display. |
+
+**Returns**: The error message returned as a string.
+
 ---
 #### `public void GenerateDefaultConfig(CPHAdapter adapter)`
 ```csharp
 public void GenerateDefaultConfig(CPHAdapter adapter)
 ```
 Generates a default configuration file if none exists, or migrates an existing one. Keeps user profiles intact during migration.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
 
 ---
 #### `public async Task<(bool Success, string ErrorMessage)> CreateProfileAsync(CPHAdapter adapter, string name)`
@@ -1440,12 +1502,26 @@ public async Task<(bool Success, string ErrorMessage)> CreateProfileAsync(CPHAda
 ```
 Creates a new profile with default settings asynchronously. Persists changes to disk/global vars immediately.
 
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **name** | The name of the new profile. |
+
+**Returns**: A tuple containing Success (bool) and ErrorMessage (string).
+
 ---
 #### `public async Task<(bool Success, string ErrorMessage, string BackupPath)> DeleteProfileAsync(CPHAdapter adapter, string name)`
 ```csharp
 public async Task<(bool Success, string ErrorMessage, string BackupPath)> DeleteProfileAsync(CPHAdapter adapter, string name)
 ```
 Deletes a profile and its associated data asynchronously. Creates a comprehensive backup of the profile config and state before deletion.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **name** | The name of the profile to ignore. |
+
+**Returns**: A tuple containing Success (bool), ErrorMessage (string), and BackupPath (string).
 
 ---
 #### `public async Task<(bool Success, string ErrorMessage)> CloneProfileAsync(CPHAdapter adapter, string sourceProfile, string newProfileName)`
@@ -1454,12 +1530,29 @@ public async Task<(bool Success, string ErrorMessage)> CloneProfileAsync(CPHAdap
 ```
 Clones an existing profile to a new profile asynchronously. Copies all settings and triggers but resets runtime state.
 
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **sourceProfile** | The name of the source profile to clone. |
+| **newProfileName** | The name for the new profile. |
+
+**Returns**: A tuple containing Success (bool) and ErrorMessage (string).
+
 ---
 #### `public async Task<(bool Success, string ErrorMessage)> UpdateProfileConfigAsync(CPHAdapter adapter, string profileName, string key, string value)`
 ```csharp
 public async Task<(bool Success, string ErrorMessage)> UpdateProfileConfigAsync(CPHAdapter adapter, string profileName, string key, string value)
 ```
 Updates a specific configuration key for a profile asynchronously. Uses Reflection to support all properties of GiveawayProfileConfig dynamically.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **profileName** | The name of the profile to update. |
+| **key** | The configuration key (property name) to update. |
+| **value** | The new value to set. |
+
+**Returns**: A tuple containing Success (bool) and ErrorMessage (string).
 
 ---
 #### `public async Task<(bool Success, string ErrorMessage)> AddProfileTriggerAsync(CPHAdapter adapter, string profileName, string triggerSpec, string action)`
@@ -1468,12 +1561,29 @@ public async Task<(bool Success, string ErrorMessage)> AddProfileTriggerAsync(CP
 ```
 Adds or updates a trigger for a profile. Valid actions: Entry, Winner, Open, Close.
 
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **profileName** | The name of the profile. |
+| **triggerSpec** | The trigger specification (e.g., "command:!join"). |
+| **action** | The action to execute (Enter, Winner, Open, Close). |
+
+**Returns**: A tuple containing Success (bool) and ErrorMessage (string).
+
 ---
 #### `public async Task<(bool Success, string ErrorMessage)> RemoveProfileTriggerAsync(CPHAdapter adapter, string profileName, string triggerSpec)`
 ```csharp
 public async Task<(bool Success, string ErrorMessage)> RemoveProfileTriggerAsync(CPHAdapter adapter, string profileName, string triggerSpec)
 ```
 Removes a specific trigger from a profile.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **profileName** | The name of the profile. |
+| **triggerSpec** | The trigger specification to remove. |
+
+**Returns**: A tuple containing Success (bool) and ErrorMessage (string).
 
 ---
 #### `private async Task BackupConfigAsync(CPHAdapter adapter)`
@@ -1482,6 +1592,10 @@ private async Task BackupConfigAsync(CPHAdapter adapter)
 ```
 Creates a ZIP backup of the current configuration file in the 'backups' directory. Retains a configurable number of rolling backups.
 
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+
 ---
 #### `public static int LevenshteinDistance(string s, string t)`
 ```csharp
@@ -1489,12 +1603,24 @@ public static int LevenshteinDistance(string s, string t)
 ```
 Calculates the Levenshtein edit distance between two strings. Used for fuzzy matching configuration keys to suggest corrections.
 
+| Parameter | Description |
+| :--- | :--- |
+| **s** | The first string. |
+| **t** | The second string. |
+
+**Returns**: The edit distance (number of operations).
+
 ---
 #### `private static void RunFuzzyCheck(CPHAdapter adapter, GiveawayBotConfig config)`
 ```csharp
 private static void RunFuzzyCheck(CPHAdapter adapter, GiveawayBotConfig config)
 ```
 Performs a fuzzy check on the configuration object to detect potential typos in keys. Logs warnings and suggestions to Streamer.bot global variables.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **config** | The configuration object to check. |
 
 ---
 #### `private static void CheckObj(CPHAdapter adapter, object obj, string path)`
@@ -1521,6 +1647,12 @@ Recursively checks an object's properties against its ExtensionData to find pote
 private static string GetStatePath(string p) =>
 ```
 Resolves the absolute file path for a profile's state JSON.
+
+| Parameter | Description |
+| :--- | :--- |
+| **p** | The profile name. |
+
+**Returns**: The absolute file path to the state file.
 
 ---
 #### `public static void SaveState(CPHAdapter adapter, string p, GiveawayState s, GlobalSettings globals, bool critical = false)`
@@ -1576,12 +1708,24 @@ public void LogInfo(CPHAdapter adapter, string c, string m) => Log(adapter, "INF
 ```
 Logs an INFO message.
 
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **c** | Category. |
+| **m** | Message. |
+
 ---
 #### `public void LogWarn(CPHAdapter adapter, string c, string m) => Log(adapter, "WARN", c, m)`
 ```csharp
 public void LogWarn(CPHAdapter adapter, string c, string m) => Log(adapter, "WARN", c, m)
 ```
 Logs a WARNING message.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **c** | Category. |
+| **m** | Message. |
 
 ---
 #### `public void LogError(CPHAdapter adapter, string c, string m, Exception e = null) => Log(adapter, "ERROR", c, $"{m} {e?.Message}")`
@@ -1590,12 +1734,25 @@ public void LogError(CPHAdapter adapter, string c, string m, Exception e = null)
 ```
 Logs an ERROR message with optional exception details.
 
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **c** | Category. |
+| **m** | Message. |
+| **e** | Exception (optional). |
+
 ---
 #### `public void LogDebug(CPHAdapter adapter, string c, string m) => Log(adapter, "DEBUG", c, m)`
 ```csharp
 public void LogDebug(CPHAdapter adapter, string c, string m) => Log(adapter, "DEBUG", c, m)
 ```
 Logs a DEBUG message.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **c** | Category. |
+| **m** | Message. |
 
 ---
 #### `public void LogTrace(CPHAdapter adapter, string c, string m) => Log(adapter, "TRACE", c, m)`
@@ -1604,6 +1761,12 @@ public void LogTrace(CPHAdapter adapter, string c, string m) => Log(adapter, "TR
 ```
 Logs a TRACE message.
 
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **c** | Category. |
+| **m** | Message. |
+
 ---
 #### `public void LogVerbose(CPHAdapter adapter, string c, string m) => Log(adapter, "VERBOSE", c, m)`
 ```csharp
@@ -1611,12 +1774,24 @@ public void LogVerbose(CPHAdapter adapter, string c, string m) => Log(adapter, "
 ```
 Logs a VERBOSE message.
 
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **c** | Category. |
+| **m** | Message. |
+
 ---
 #### `public void LogFatal(CPHAdapter adapter, string c, string m) => Log(adapter, "FATAL", c, m)`
 ```csharp
 public void LogFatal(CPHAdapter adapter, string c, string m) => Log(adapter, "FATAL", c, m)
 ```
 Logs a FATAL message.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **c** | Category. |
+| **m** | Message. |
 
 ---
 #### `public static void ResetLoggingFlag() => _isLogging = false`
@@ -1626,11 +1801,22 @@ public static void ResetLoggingFlag() => _isLogging = false
 Resets the logging flag to allow new log entries.
 
 ---
+#### `private void Log(CPHAdapter adapter, string level, string category, string message)`
+```csharp
+private void Log(CPHAdapter adapter, string level, string category, string message)
+```
+Internal method to handle the actual logging logic including file rotation and pruning.
+
+---
 #### `private void PruneLogs(CPHAdapter adapter)`
 ```csharp
 private void PruneLogs(CPHAdapter adapter)
 ```
 Enforce log retention policies (age and size).
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
 
 ---
 #### `private void CheckForRotation(CPHAdapter adapter, string path)`
@@ -1639,12 +1825,24 @@ private void CheckForRotation(CPHAdapter adapter, string path)
 ```
 Checks if the current log file exceeds the size limit and rotates it if necessary.
 
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **path** | The path to the current log file. |
+
 ---
 #### `private static bool IsLogLevelEnabled(string configured, string current)`
 ```csharp
 private static bool IsLogLevelEnabled(string configured, string current)
 ```
 Checks if the message level is enabled by the current configuration.
+
+| Parameter | Description |
+| :--- | :--- |
+| **configured** | The configured log level. |
+| **current** | The current message log level. |
+
+**Returns**: True if the message should be logged, false otherwise.
 
 ---
 
@@ -1766,6 +1964,13 @@ public bool IsSpamming(int limit, int windowSeconds = 60)
 ```
 Sliding window spam detection: counts entries in the last N seconds (default 60).
 
+| Parameter | Description |
+| :--- | :--- |
+| **limit** | Max entries allowed in the window. |
+| **windowSeconds** | Window size in seconds. |
+
+**Returns**: True if spam is detected (count &gt; limit).
+
 ---
 #### `/// <summary>Last time entries were successfully dumped.</summary>`
 ```csharp
@@ -1807,6 +2012,12 @@ private string GetRandomMessage(string rawMsg)
 ```
 Selects a random message variant from a pipe-delimited string.
 
+| Parameter | Description |
+| :--- | :--- |
+| **rawMsg** | The raw message string containing variants separated by pipes. |
+
+**Returns**: A single selected message variant.
+
 ---
 #### `public async Task<string> CreateWheel(CPHAdapter adapter, List<string> entries, string apiKeyVarName, WheelConfig config, bool validateKey = true)`
 ```csharp
@@ -1845,6 +2056,17 @@ Validates a Wheel of Names API key by making a GET request to /api/v2/api-keys. 
 
 ### Methods
 
+#### `public MultiPlatformMessenger(GiveawayBotConfig config)`
+```csharp
+public MultiPlatformMessenger(GiveawayBotConfig config)
+```
+Initializes a new instance of the MultiPlatformMessenger class.
+
+| Parameter | Description |
+| :--- | :--- |
+| **config** | The main giveaway configuration. |
+
+---
 #### `public void Register(IEventBus bus)`
 ```csharp
 public void Register(IEventBus bus)
@@ -1946,12 +2168,24 @@ private void SendDiscordNative(CPHAdapter adapter, string channelId, string mess
 ```
 Sends a message to a Discord channel via Streamer.bot native integration.
 
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **channelId** | The Discord channel ID. |
+| **message** | The message content to send. |
+
 ---
 #### `private void SendDiscordWebhook(CPHAdapter adapter, string webhookUrl, string message)`
 ```csharp
 private void SendDiscordWebhook(CPHAdapter adapter, string webhookUrl, string message)
 ```
 Sends a message via Discord Webhook.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **webhookUrl** | The Discord webhook URL. |
+| **message** | The message content to send. |
 
 ---
 
@@ -2294,6 +2528,12 @@ Loads metrics data from the JSON file.
 public static async Task CheckForUpdatesAsync(CPHAdapter adapter, string currentVersion, bool notifyIfUpToDate = false)
 ```
 Checks for updates and downloads them if available.
+
+| Parameter | Description |
+| :--- | :--- |
+| **adapter** | The CPH adapter context. |
+| **currentVersion** | The current version string of the bot. |
+| **notifyIfUpToDate** | If true, sends a notification even if no update is found. |
 
 ---
 #### `private static async Task<ReleaseInfo> GetLatestReleaseInfoAsync(CPHAdapter adapter)`
