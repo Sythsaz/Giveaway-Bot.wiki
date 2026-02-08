@@ -246,6 +246,59 @@ Entry point for the Streamer.bot Action. This method is called every time the ac
 ## Loc
 > Static Localization Helper. Manages default strings and user overrides from config.
 
+### Methods
+
+#### `public const string ToastTitle = "ToastTitle"`
+```csharp
+public const string ToastTitle = "ToastTitle"
+```
+Common toast title localization key. Use this constant instead of hardcoding "ToastTitle" string.
+
+---
+#### `public static string Get(string key, params object[] args)`
+```csharp
+public static string Get(string key, params object[] args)
+```
+Gets a localized string for the specified key, with optional formatting arguments. Uses global custom strings and defaults (no profile-specific override).
+
+| Parameter | Description |
+| :--- | :--- |
+| **key** | Localization key to retrieve |
+| **args** | Optional formatting arguments for placeholders like {0}, {1}, etc. |
+
+**Returns**: Formatted localized string
+
+---
+#### `public static string GetGlobal(string key, params object[] args)`
+```csharp
+public static string GetGlobal(string key, params object[] args)
+```
+Gets a global localized string, explicitly bypassing profile-specific overrides. Use this for system messages (like update notifications) that should always use the same text regardless of which giveaway profile is active.
+
+| Parameter | Description |
+| :--- | :--- |
+| **key** | Localization key to retrieve |
+| **args** | Optional formatting arguments for placeholders like {0}, {1}, etc. |
+
+**Returns**: Formatted localized string from global custom strings or defaults
+
+---
+#### `public static string Get(string key, string profileName, params object[] args)`
+```csharp
+public static string Get(string key, string profileName, params object[] args)
+```
+Gets a localized string with optional profile-specific override support. Resolution order: profile messages → global custom strings → defaults.
+
+| Parameter | Description |
+| :--- | :--- |
+| **key** | Localization key to retrieve |
+| **profileName** | Optional profile name for profile-specific message lookup |
+| **args** | Optional formatting arguments for placeholders like {0}, {1}, etc. |
+
+**Returns**: Formatted localized string
+
+---
+
 ## GiveawayManager
 > Core logic manager for the Giveaway Bot. Handles configuration loading, state management, trigger routing, and command execution.
 
