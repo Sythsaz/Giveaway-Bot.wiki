@@ -93,7 +93,7 @@ Use `!giveaway help` to see all options.
 
 ### 🔄 Bidirectional Config Sync (Mirror Mode)
 
-**New in v1.5.5!**
+**New in v1.5.6!**
 
 When `RunMode` is set to `Mirror`, you can now modify your profile configuration **directly inside Streamer.bot** using Global Variables. The bot will detect these changes in real-time and automatically save them back to your `giveaway_config.json`.
 
