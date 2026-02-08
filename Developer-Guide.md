@@ -102,8 +102,34 @@ To debug the code running in Streamer.bot:
 
 ## Release Process
 
-1. Update `CHANGELOG.md`.
-2. Update the `Version` constant in `GiveawayBot.cs`.
-3. Push changes.
-4. Tag the commit with `vX.Y.Z`.
-5. GitHub Actions will auto-generate the release.
+We use a fully automated **PR-based release workflow**.
+
+### 1. Prepare Release
+
+Run the auto-release script from your local machine:
+
+```powershell
+# Syntax: .\tools\auto-release.ps1 -Version <NEW_VERSION>
+.\tools\auto-release.ps1 -Version 1.6.0
+```
+
+This script will:
+
+- Update all version files (`VERSION`, `.csproj`, `.cs`)
+- Update `CHANGELOG.md`
+- Create a temporary branch and open a Pull Request
+
+### 2. Merge & Publish
+
+1. Review the created Pull Request on GitHub.
+2. Merge the PR into `main`.
+3. The automated workflow will detect the merge, tag the commit, and publish the release to GitHub Releases.
+
+### Helper Tools
+
+The `tools/` directory contains several scripts to assist with development:
+
+- `auto-release.ps1`: Orchestrates the entire release process.
+- `update-version.ps1`: Manually bumps version numbers across all files.
+- `install-hooks.ps1`: Installs git hooks to prevent committing version mismatches.
+- `GenerateWiki.exe`: Generates documentation from source code comments.

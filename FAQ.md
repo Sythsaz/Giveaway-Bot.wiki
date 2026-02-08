@@ -1,6 +1,6 @@
 # Frequently Asked Questions (FAQ)
 
-> **********Version**: 1.5.6
+> ************Version**: 1.5.7
 >
 > **[← Back to USER_GUIDE](User-Guide) | [Advanced Topics →](Advanced-Configuration)**
 

@@ -17,6 +17,7 @@ Every giveaway follows this simple 4-step cycle:
   - **Live Chat**: "🎉 Giveaway is now OPEN! Type !enter to join!"
   - **Display**: OBS Overlay appears (if configured).
   - **Toast**: Windows notification "Giveaway Started".
+  - **Discord**: Announcement posted to configured channel/webhook.
 
 ### 2. **Enter** (`!enter` / `!join`)
 
@@ -39,6 +40,7 @@ Every giveaway follows this simple 4-step cycle:
 - **Announcement**:
   - **Live Chat**: "🏆 WINNER is {User}!"
   - **Toast**: Windows notification "Winner Selected: {User}".
+  - **Discord**: "🎉 Check out the winner!"
 - **Winner Tracking**: Detailed winner info is logged to `dumps/Winners.txt`.
 
 ### 4. **Close** (`!end` / `!giveaway end`)
@@ -61,7 +63,10 @@ By default, you get notified for:
 - **Giveaway Opened**: Confirms the start command worked.
 - **Winner Selected**: Shows the winner's name immediately.
 - **Giveaway Closed**: Confirms the end command.
+- **Winner Selected**: Shows the winner's name immediately.
+- **Giveaway Closed**: Confirms the end command.
 - **Security Alerts**: Warnings about potential bot attacks or errors.
+- **Updates**: Alerts when a new version of the bot is available.
 
 To disable these, see the **[Configuration Reference](Configuration-Reference#toastnotifications)**.
 
@@ -85,6 +90,7 @@ Use `!giveaway help` to see all options.
 
 - `!giveaway list`: Show all winners this session.
 - `!giveaway config reload`: Reloads `giveaway_config.json` without restarting bot.
+- `!giveaway update`: Checks for and installs the latest version.
 - `!giveaway profile <name>`: Switch active profile (e.g., `!giveaway profile Weekly`).
 
 ---
@@ -93,7 +99,7 @@ Use `!giveaway help` to see all options.
 
 ### 🔄 Bidirectional Config Sync (Mirror Mode)
 
-**New in v1.5.6!**
+**New in v1.5.7!**
 
 When `RunMode` is set to `Mirror`, you can now modify your profile configuration **directly inside Streamer.bot** using Global Variables. The bot will detect these changes in real-time and automatically save them back to your `giveaway_config.json`.
 
