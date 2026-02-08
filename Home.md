@@ -39,6 +39,6 @@
 
 ---
 
-> ******Version**: 1.6.0
+> ********Version**: 1.5.5
 > **License**: MIT
 > **Maintainer**: [Sythsaz](https://github.com/Sythsaz)
