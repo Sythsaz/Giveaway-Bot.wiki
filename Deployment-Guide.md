@@ -97,7 +97,7 @@ Verify everything is working:
    ```text
    =========================================
    GIVEAWAY BOT - SYSTEM TEST
-   Version: 1.5.9
+   Version: 1.5.10
    =========================================
    ✓ Config loaded successfully
    ✓ 1 profile found: Main
