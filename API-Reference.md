@@ -2602,9 +2602,9 @@ Retrieves the latest release information from GitHub via the API.
 **Returns**: A ReleaseInfo object containing tag name, name, and body; or null if failed.
 
 ---
-#### `private static async Task<string> DownloadUpdateAsync(CPHAdapter adapter, string tag)`
+#### `private static async Task<string> DownloadUpdateAsync(CPHAdapter adapter, string tag, string expectedChecksum)`
 ```csharp
-private static async Task<string> DownloadUpdateAsync(CPHAdapter adapter, string tag)
+private static async Task<string> DownloadUpdateAsync(CPHAdapter adapter, string tag, string expectedChecksum)
 ```
 Downloads the raw C# file for the specified tag from GitHub.
 
@@ -2614,6 +2614,28 @@ Downloads the raw C# file for the specified tag from GitHub.
 | **tag** | The git tag to download (e.g., "v1.0.0"). |
 
 **Returns**: The full path to the downloaded file, or null if failed.
+
+---
+#### `public static bool ValidateChecksum(string content, string expectedChecksum, CPHAdapter adapter = null)`
+```csharp
+public static bool ValidateChecksum(string content, string expectedChecksum, CPHAdapter adapter = null)
+```
+Validates the content against a SHA256 checksum.
+
+| Parameter | Description |
+| :--- | :--- |
+| **content** | The content to verify. |
+| **expectedChecksum** | The expected SHA256 hash. |
+| **adapter** | CPH Adapter for logging. |
+
+**Returns**: True if valid (or no checksum provided), False if mismatch.
+
+---
+#### `public static string ExtractChecksum(string releaseBody)`
+```csharp
+public static string ExtractChecksum(string releaseBody)
+```
+Extracts the SHA256 checksum from the release body text. Expected format: "SHA256: <64-char-hex-string>"
 
 ---
 #### `private static bool IsNewer(string remote, string local)`
