@@ -4,6 +4,8 @@
 
 ## GiveawayBotConfig
 
+<!-- markdownlint-disable MD013 -->
+
 | Setting               | Type                     | Default            | Description                                                                                                                       |
 | :-------------------- | :----------------------- | :----------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
 | **Instructions**      | `string[]`               | `(Complex Object)` | Example instructions displayed at the top of the JSON config file. These are for user guidance and are not used by the bot logic. |

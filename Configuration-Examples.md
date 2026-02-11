@@ -2,7 +2,8 @@
 
 This page provides copy-paste ready examples for `giveaway_config.json`.
 
-> **How to use**: Copy the JSON content into your `.../Giveaway Helper/config/giveaway_config.json` file.
+> **How to use**: Copy the JSON content into your
+> `.../Giveaway Helper/config/giveaway_config.json` file.
 
 ## 1. Minimal Starter
 

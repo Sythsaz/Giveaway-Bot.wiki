@@ -1,6 +1,6 @@
 # Advanced Topics & Technical Guide
 
-> ************************Version**: 1.5.10
+> **Version**: 1.5.11
 >
 > **[← Back to USER_GUIDE](User-Guide) | [FAQ →](FAQ)**
 
@@ -39,20 +39,26 @@ IV  = First 16 bytes of Salt
 ```
 
 **Why Portable?**
-Unlike previous versions that tied keys to your Windows User ID (DPAPI), the **EncryptionSalt** is stored in your `giveaway_config.json`.
+Unlike previous versions that tied keys to your Windows User ID (DPAPI), the
+**EncryptionSalt** is stored in your `giveaway_config.json`.
 
-- ✅ **Portable**: You can copy your entire `Giveaway Bot` folder to another PC, and it will still work.
+- ✅ **Portable**: You can copy your entire `Giveaway Bot` folder to another PC,
+  and it will still work.
 - ✅ **Secure**: The salt is unique to your installation.
 - ✅ **Resilient**: Survives Windows reinstallations.
 
 **Security Warning:**
 
-- Do **NOT** share your `giveaway_config.json` publicly, as it contains the salt used to decrypt your keys.
-- **Always** exclude `giveaway_config.json` from public git repositories (add to `.gitignore`).
+- Do **NOT** share your `giveaway_config.json` publicly, as it contains the salt
+  used to decrypt your keys.
+- **Always** exclude `giveaway_config.json` from public git repositories
+  (add to `.gitignore`).
 
 ### Data Retention Policy
 
 **What's Stored:**
+
+<!-- markdownlint-disable MD013 -->
 
 | Data Type     | Location             | Retention                       | Purpose              |
 | :------------ | :------------------- | :------------------------------ | :------------------- |
@@ -60,6 +66,8 @@ Unlike previous versions that tied keys to your Windows User ID (DPAPI), the **E
 | Logs          | `logs/General/*.log` | `LogRetentionDays` (default 90) | Debugging            |
 | State Files   | `state/*.json`       | Until profile deleted           | Active giveaway data |
 | Config        | `config/*.json`      | Permanent                       | Bot settings         |
+
+<!-- markdownlint-enable MD013 -->
 
 **GDPR Compliance:**
 
@@ -78,9 +86,11 @@ Unlike previous versions that tied keys to your Windows User ID (DPAPI), the **E
 
 ---
 
-## Game Name Support (New in v1.5.10)
+## Game Name Support (New in v1.5.11)
 
-You can allow users to specify which game or item they want when entering. This is useful for "Key Dump" giveaways where you have multiple different keys to give away.
+You can allow users to specify which game or item they want when entering. This
+is useful for "Key Dump" giveaways where you have multiple different keys to
+give away.
 
 ### Configuration
 
@@ -103,7 +113,8 @@ In your profile config:
 
 The bot now generates specific files for game names to make distributing keys easier:
 
-- `dumps/Main/Winners_GameNames.txt`: Contains **only** the Game Names of the winners (in order).
+- `dumps/Main/Winners_GameNames.txt`: Contains **only** the Game Names of the
+  winners (in order).
 - `dumps/Main/Entries_GameNames.txt`: Contains **only** the Game Names of all entrants.
 
 ---
@@ -178,19 +189,22 @@ The bot now generates specific files for game names to make distributing keys ea
 - Solution: Close/archive old giveaways regularly
 - Estimate: ~100 bytes per entry → 10,000 entries ≈ 1 MB (negligible)
 
-### Smart Sync Optimization (New in v1.5.10)
+### Smart Sync Optimization (New in v1.5.11)
 
-The bot now uses an intelligent "Diff & Sync" system (`SetGlobalVarIfChanged`). It only sends updates to Streamer.bot
+The bot now uses an intelligent "Diff & Sync" system (`SetGlobalVarIfChanged`).
+It only sends updates to Streamer.bot
 when variables _actually change_.
 
 - **Impact**: Reduces IPC log spam by 99% during idle periods.
-- **Benefit**: You can leave `ExposeVariables: true` enabled even on lower-end systems with minimal performance penalty.
+- **Benefit**: You can leave `ExposeVariables: true` enabled even on lower-end
+  systems with minimal performance penalty.
 
 ### Optimization Checklist
 
 - [ ] Use `Mirror` RunMode (best for stability + performance)
 - [ ] Set LogLevel to `INFO` or higher (avoid `TRACE`/`DEBUG` in production)
-- [ ] Set LogLevel to `INFO` or higher. NOTE: `TRACE` level will output high-frequency variable sync logs (spammy).
+- [ ] Set LogLevel to `INFO` or higher. NOTE: `TRACE` level will output
+      high-frequency variable sync logs (spammy).
 - [ ] Disable `DumpEntriesOnEntry` for streams >500 viewers
 - [ ] Increase `StateSyncIntervalSeconds` if on slow HDD
 - [ ] Enable `EnableEntropyCheck` if seeing bot/fake accounts
@@ -200,13 +214,18 @@ when variables _actually change_.
 
 ## Remote Control & Automation
 
-As of v1.3.3, you can control the bot **programmatically** by setting specific Global Variables in Streamer.bot.
-This allows you to start/end giveaways from your own Actions, Stream Deck, or other integration logic without
+As of v1.3.3, you can control the bot **programmatically** by setting specific
+Global Variables in Streamer.bot.
+This allows you to start/end giveaways from your own Actions, Stream Deck, or
+other integration logic without
 simulating chat commands.
 
 ### How to use Integration Control
 
-To trigger an action, use the **Core -> Global Variables -> Set Global Variable** sub-action in Streamer.bot.
+To trigger an action, use the **Core -> Global Variables -> Set Global Variable**
+sub-action in Streamer.bot.
+
+<!-- markdownlint-disable MD013 -->
 
 | Goal               | Variable Name                       | Set Value to... | Effect                                                  |
 | :----------------- | :---------------------------------- | :-------------- | :------------------------------------------------------ |
@@ -214,8 +233,11 @@ To trigger an action, use the **Core -> Global Variables -> Set Global Variable*
 | **End Giveaway**   | `Giveaway <Profile> Is Active`      | `False`         | Closes the giveaway (if open). Triggers `HandleEnd`.    |
 | **Change Timer**   | `Giveaway <Profile> Timer Duration` | `"5m"`          | Updates auto-close timer and announces new time.        |
 
+<!-- markdownlint-enable MD013 -->
+
 > [!IMPORTANT]
-> **System Override**: Variable-based triggers bypass the usual "Moderator" permission check,
+> **System Override**: Variable-based triggers bypass the usual "Moderator"
+> permission check,
 > allowing automated systems to control the bot.
 
 ---
@@ -278,6 +300,8 @@ C:\Users\<You>\Streamer.bot\data\Giveaway Bot\
 
 (Exposed when `ExposeVariables: true` in profile)
 
+<!-- markdownlint-disable MD013 -->
+
 | Variable Name                               | Type     | Update Frequency           | Example               |
 | ------------------------------------------- | -------- | -------------------------- | --------------------- |
 | `Giveaway <Profile> Is Active`              | Boolean  | Immediate (on start/end)   | `true`                |
@@ -296,7 +320,11 @@ C:\Users\<You>\Streamer.bot\data\Giveaway Bot\
 | `Giveaway <Profile> Require Subscriber`     | Boolean  | On config change           | `true`                |
 | `Giveaway <Profile> Sub Luck Multiplier`    | Decimal  | On config change           | `1.5`                 |
 
+<!-- markdownlint-enable MD013 -->
+
 ### Configuration Variables
+
+<!-- markdownlint-disable MD013 -->
 
 | Variable Name                           | Default          | Description                                            |
 | :-------------------------------------- | :--------------- | :----------------------------------------------------- |
@@ -310,9 +338,13 @@ C:\Users\<You>\Streamer.bot\data\Giveaway Bot\
 | `Giveaway Global Enabled Platforms`     | `Twitch,YouTube` | Comma-separated list of active platforms               |
 | `Giveaway Global Security Toasts`       | `True`           | Toggle for security-related notifications              |
 
+<!-- markdownlint-enable MD013 -->
+
 ### Global Metrics
 
 (Always available, useful for observability and debugging)
+
+<!-- markdownlint-disable MD013 -->
 
 | Variable Name                                     | Type    | Description                                |
 | :------------------------------------------------ | :------ | :----------------------------------------- |
@@ -338,9 +370,13 @@ C:\Users\<You>\Streamer.bot\data\Giveaway Bot\
 | `Giveaway Global Metrics Wheel Api Invalid Keys` | Integer | Auth failures (403)                    |
 | `Giveaway Global Metrics Wheel Api Timeouts`     | Integer | Requests that took too long            |
 
+<!-- markdownlint-disable MD013 -->
+
 ### Internal State Variables
 
 (Read-Only, used for debugging and sync)
+
+<!-- markdownlint-enable MD013 -->
 
 | Variable Name                            | Description                            |
 | :--------------------------------------- | :------------------------------------- |
@@ -350,6 +386,8 @@ C:\Users\<You>\Streamer.bot\data\Giveaway Bot\
 | `Giveaway Global Backup Count`           | Number of config backups found         |
 | `Giveaway Global Instructions`           | Header instructions from config file   |
 | `Giveaway Global Trigger Help`           | Trigger prefix help text               |
+
+<!-- markdownlint-disable MD013 -->
 
 **OBS Usage Example:**
 

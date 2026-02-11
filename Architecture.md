@@ -2,8 +2,10 @@
 
 ## Overview
 
-The Giveaway Bot is a single-file C# script designed to run within the **Streamer.bot** environment. It leverages
-Streamer.bot's `CPH` (Channel Points Handler) interface to interact with Twitch, YouTube, and Kick, while managing
+The Giveaway Bot is a single-file C# script designed to run within the
+**Streamer.bot** environment. It leverages
+Streamer.bot's `CPH` (Channel Points Handler) interface to interact with Twitch,
+YouTube, and Kick, while managing
 giveaway state locally.
 
 ```mermaid
@@ -52,7 +54,8 @@ The heart of the system. A singleton class that manages:
 
 - **State**: Tracks active giveaway profile, entries, and winners.
 - **Orchestration**: Routes commands (`!enter`, `!draw`) to appropriate handlers.
-- **Persistence**: Syncs state to disk (`giveaway_state.json`) and Streamer.bot global variables.
+- **Persistence**: Syncs state to disk (`giveaway_state.json`) and Streamer.bot
+  global variables.
 
 ### 2. ConfigLoader
 
@@ -60,13 +63,15 @@ Responsible for generic configuration management.
 
 - **JSON Parsing**: Loads `giveaway_config.json`.
 - **Validation**: Enforces rules (e.g., username patterns, min account age).
-- **Encryption**: Handles AES-256 encryption with portable salt for sensitive fields like API keys.
+- **Encryption**: Handles AES-256 encryption with portable salt for sensitive
+  fields like API keys.
 
 ### 3. CPHAdapter
 
 An abstraction layer over Streamer.bot's `CPH` object.
 
-- **Purpose**: Decouples the bot logic from the specific Streamer.bot implementation, facilitating testing.
+- **Purpose**: Decouples the bot logic from the specific Streamer.bot
+  implementation, facilitating testing.
 - **Function**: Handles sending messages, getting/setting globals, and logging.
 
 ### 4. WheelOfNamesClient
@@ -80,7 +85,8 @@ Handles integration with the Wheel of Names API v2.
 
 Custom logging implementation.
 
-- **Features**: Log rotation, size capping, and structured logging to the local file system.
+- **Features**: Log rotation, size capping, and structured logging to the local
+  file system.
 
 ## Data Flow
 
@@ -116,14 +122,18 @@ Custom logging implementation.
 
 The bot supports multiple persistence modes defined in `state_persistence_mode`:
 
-- **File**: State is stored in `Giveaway Helper/state/giveaway_state.json`. Best for reliability.
-- **GlobalVar**: State is stored in Streamer.bot global variable. Best for performance/ephemeral state.
+- **File**: State is stored in `Giveaway Helper/state/giveaway_state.json`. Best
+  for reliability.
+- **GlobalVar**: State is stored in Streamer.bot global variable. Best for
+  performance/ephemeral state.
 - **Both**: Redundant storage for maximum safety.
 
 ## Extensibility
 
 The bot is designed to be modified. Key extension points:
 
-- **IGiveawayCPH**: Implement this interface to mock the bot for testing or port to other platforms.
+- **IGiveawayCPH**: Implement this interface to mock the bot for testing or port
+  to other platforms.
 - **GiveawayProfileConfig**: Add new properties here to support per-profile settings.
-- **GiveawayManager.ProcessTrigger**: Add new command handlers or event listeners here.
+- **GiveawayManager.ProcessTrigger**: Add new command handlers or event listeners
+  here.

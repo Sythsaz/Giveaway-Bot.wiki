@@ -1,4 +1,4 @@
-﻿# API Reference
+# API Reference
 
 > Auto-generated from source code comments.
 
